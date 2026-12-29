@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>VIIT Duvvada — 2D Campus Navigation Map</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Left Sidebar (Desktop) / Bottom Sheet (Mobile) -->
+    <aside class="sidebar" id="sidebar" aria-label="Campus navigation controls">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" width="22" height="22">
+              <path d="M5 5 L12.5 14 L5 23 L9.5 23 L14 17.5 L18.5 23 L23 23 L15.5 14 L23 5 L18.5 5 L14 10.5 L9.5 5 Z" fill="currentColor"/>
+            </svg>
+          </div>
+          <div>
+            <h1>VIIT Campus Map</h1>
+            <p class="subtitle">Vignan's Institute of Information Technology · Duvvada</p>
+          </div>
+        </div>
+        <button class="icon-btn" id="themeToggle" title="Toggle light/dark map theme" aria-label="Toggle theme">
+          <svg id="themeIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Mode Tabs: Navigate / Explore -->
+      <div class="tabs" role="tablist">
+        <button class="tab active" id="tabNavigate" role="tab" aria-selected="true" data-tab="navigate">Navigate</button>
+        <button class="tab" id="tabExplore" role="tab" aria-selected="false" data-tab="explore">Directory</button>
+      </div>
+
+      <!-- Navigate Panel -->
+      <section class="panel active" id="panelNavigate" role="tabpanel" aria-labelledby="tabNavigate">
+        <div class="route-inputs">
+          <div class="input-row">
+            <span class="dot start-dot" aria-hidden="true"></span>
+            <div class="combo-wrap">
+              <input id="fromInput" type="text" placeholder="Starting point (e.g., Main Gate)" autocomplete="off" aria-label="Starting point" />
+              <div class="dropdown" id="fromDropdown" role="listbox"></div>
+            </div>
+            <button class="mini-btn" id="pickFromBtn" title="Pick start on map" aria-label="Pick start on map">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+            </button>
+          </div>
+
+          <button class="swap-btn" id="swapBtn" title="Swap start and destination" aria-label="Swap start and destination">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/></svg>
+          </button>
+
+          <div class="input-row">
+            <span class="dot end-dot" aria-hidden="true"></span>
+            <div class="combo-wrap">
+              <input id="toInput" type="text" placeholder="Destination (e.g., Dharithri Block)" autocomplete="off" aria-label="Destination" />
+              <div class="dropdown" id="toDropdown" role="listbox"></div>
+            </div>
+            <button class="mini-btn" id="pickToBtn" title="Pick destination on map" aria-label="Pick destination on map">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="route-options">
+          <button class="mode-pill active" data-mode="fastest" title="Shortest walking path">Shortest Walk</button>
+          <button class="mode-pill" data-mode="accessible" title="Step-free paved routes">Step-Free</button>
+          <button class="mode-pill" data-mode="shaded" title="Prefer tree-lined / main avenue paths">Shaded / Main</button>
+        </div>
+
+        <div class="action-row">
+          <button class="primary-btn" id="goBtn">Find Route</button>
+          <button class="ghost-btn" id="clearRouteBtn">Clear</button>
+        </div>
+
+        <!-- Quick Routes -->
+        <div class="quick-routes" id="quickRoutesWrap">
+          <div class="section-label">Quick Routes</div>
+          <div class="chip-grid" id="quickRoutes"></div>
+        </div>
+
+        <!-- Route Summary & Steps -->
+        <div class="route-result hidden" id="routeResult">
+          <div class="route-summary">
+            <div>
+              <div class="summary-metric" id="routeDistance">— m</div>
+              <div class="summary-sub" id="routeSubtitle">Walking estimate</div>
+            </div>
+            <div class="summary-right">
+              <div class="summary-time" id="routeTime">— min</div>
+              <button class="copy-link-btn" id="shareBtn" title="Copy shareable route link">Share</button>
+            </div>
+          </div>
+          <div class="route-note hidden" id="routeNote"></div>
+          <ol class="steps-list" id="stepsList" aria-label="Turn-by-turn directions"></ol>
+        </div>
+      </section>
+
+      <!-- Directory Panel -->
+      <section class="panel" id="panelExplore" role="tabpanel" aria-labelledby="tabExplore">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          <input id="dirSearch" type="text" placeholder="Search blocks, labs, CSE, library, canteen..." autocomplete="off" />
+        </div>
+        <div class="filter-chips" id="categoryChips"></div>
+        <div class="place-list" id="placeList"></div>
+      </section>
+
+      <footer class="sidebar-footer">
+        <div class="disclaimer">
+          <strong>Aligned 1:1 with Reference 3D Map</strong> — North-up layout for VIIT Duvvada (<code>17.7101°N, 83.1657°E</code>) matching <code>viit-3d-map</code> coordinates, wings A–F, Sagara Block, Darithri (DA/DB), and routing graph.
+        </div>
+        <a class="gmaps-link" href="https://www.google.com/maps/search/?api=1&query=17.710137,83.1656745" target="_blank" rel="noopener noreferrer">
+          Open VIIT in Google Maps ↗
+        </a>
+      </footer>
+    </aside>
+
+    <!-- Map Viewport -->
+    <main class="map-stage" id="mapStage">
+      <!-- Floating pick-mode banner -->
+      <div class="pick-banner hidden" id="pickBanner">
+        <span id="pickBannerText">Click any building or walkway pin on the map</span>
+        <button id="cancelPickBtn">Cancel</button>
+      </div>
+
+      <!-- Top Floating Filter Bar -->
+      <div class="floating-top">
+        <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>
+        </button>
+        <div class="floating-chips" id="floatingChips"></div>
+      </div>
+
+      <!-- Interactive SVG Canvas -->
+      <svg id="campusSvg" class="campus-svg" viewBox="0 0 1200 940" role="img" aria-label="Interactive 2D map of Vignan's Institute of Information Technology campus, Duvvada">
+        <defs>
+          <!-- Subtle diagonal hatching for parking / plaza -->
+          <pattern id="parkingPattern" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1="0" y1="0" x2="0" y2="14" stroke="var(--hatch-stroke)" stroke-width="1.2" />
+          </pattern>
+          <!-- Solar panel grid pattern -->
+          <pattern id="solarPattern" width="10" height="12" patternUnits="userSpaceOnUse">
+            <rect width="8" height="10" x="1" y="1" rx="0.8" fill="var(--solar-cell)" stroke="var(--solar-line)" stroke-width="0.5" />
+          </pattern>
+          <!-- Sports track / field dirt-turf pattern -->
+          <pattern id="turfPattern" width="22" height="22" patternUnits="userSpaceOnUse">
+            <rect width="11" height="22" fill="var(--turf-a)" />
+            <rect x="11" width="11" height="22" fill="var(--turf-b)" />
+          </pattern>
+          <!-- Industrial VSEZ light stipple -->
+          <pattern id="vsezPattern" width="18" height="18" patternUnits="userSpaceOnUse">
+            <rect width="18" height="18" fill="var(--vsez-bg)" />
+            <circle cx="9" cy="9" r="1" fill="var(--vsez-dot)" />
+          </pattern>
+          <!-- Building soft drop shadow -->
+          <filter id="bldgShadow" x="-12%" y="-12%" width="128%" height="130%">
+            <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="rgba(15, 23, 42, 0.18)" />
+          </filter>
+          <filter id="pinShadow" x="-30%" y="-30%" width="160%" height="180%">
+            <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="rgba(15, 23, 42, 0.28)" />
+          </filter>
+        </defs>
+
+        <g id="viewport">
+          <g id="layerBase"></g>
+          <g id="layerContext"></g>
+          <g id="layerLandscapes"></g>
+          <g id="layerRoads"></g>
+          <g id="layerWalkways"></g>
+          <g id="layerBuildings"></g>
+          <g id="layerDetails"></g>
+          <g id="layerRoute"></g>
+          <g id="layerLabels"></g>
+          <g id="layerMarkers"></g>
+        </g>
+      </svg>
+
+      <!-- Place Detail Card (bottom-right on desktop, overlay on mobile) -->
+      <div class="detail-card hidden" id="detailCard" role="region" aria-label="Selected location details">
+        <div class="detail-head">
+          <div>
+            <span class="detail-badge" id="detailBadge">Academic</span>
+            <h2 id="detailName">Location Name</h2>
+            <p class="detail-sub" id="detailShort"></p>
+          </div>
+          <button class="icon-btn" id="closeDetailBtn" aria-label="Close details">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <p class="detail-desc" id="detailDesc"></p>
+        <div class="detail-tags" id="detailTags"></div>
+        <div class="detail-actions">
+          <button class="ghost-btn" id="detailFromBtn">Start here</button>
+          <button class="primary-btn" id="detailToBtn">Navigate here</button>
+        </div>
+      </div>
+
+      <!-- Map HUD: Compass, Scale, Legend, Zoom Controls -->
+      <div class="map-hud-bottom-left">
+        <div class="compass" title="North up">
+          <svg viewBox="0 0 36 36" width="32" height="32">
+            <circle cx="18" cy="18" r="16" fill="none" stroke="currentColor" stroke-opacity="0.18" stroke-width="1.2"/>
+            <polygon points="18,4 22,18 18,15 14,18" fill="#dc2626"/>
+            <polygon points="18,32 22,18 18,21 14,18" fill="currentColor" fill-opacity="0.35"/>
+            <text x="18" y="30.5" text-anchor="middle" font-size="6" font-weight="700" fill="currentColor">N</text>
+          </svg>
+        </div>
+        <div class="scale-bar" id="scaleBar">
+          <div class="scale-line" id="scaleLine"></div>
+          <span id="scaleLabel">50 m</span>
+        </div>
+      </div>
+
+      <div class="map-controls">
+        <button class="ctrl-btn" id="zoomInBtn" title="Zoom in (+)" aria-label="Zoom in">+</button>
+        <button class="ctrl-btn" id="zoomOutBtn" title="Zoom out (-)" aria-label="Zoom out">−</button>
+        <button class="ctrl-btn" id="resetViewBtn" title="Reset view (R)" aria-label="Reset view">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button class="ctrl-btn" id="legendBtn" title="Toggle map legend" aria-label="Toggle map legend">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        </button>
+        <button class="ctrl-btn" id="printBtn" title="Print map" aria-label="Print map">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        </button>
+      </div>
+
+      <div class="legend-popover hidden" id="legendPopover">
+        <div class="legend-title">Map Legend</div>
+        <div class="legend-grid" id="legendGrid"></div>
+      </div>
+
+      <!-- Toast -->
+      <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <script src="campus-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
