@@ -16,7 +16,7 @@ export const RoleSelectView: React.FC<Props> = ({ gate, onSelectRole, onOpenQr, 
       id: 'parent' as RoleView,
       title: t('roleParentTitle'),
       desc: t('roleParentDesc'),
-      accent: 'var(--parent)',
+      accent: 'var(--terracotta)',
       badge: '2D Map',
       icon: Users,
     },
@@ -24,7 +24,7 @@ export const RoleSelectView: React.FC<Props> = ({ gate, onSelectRole, onOpenQr, 
       id: 'student' as RoleView,
       title: t('roleStudentTitle'),
       desc: t('roleStudentDesc'),
-      accent: 'var(--student)',
+      accent: 'var(--olive-dark)',
       badge: '3D Map',
       icon: GraduationCap,
     },
@@ -32,7 +32,7 @@ export const RoleSelectView: React.FC<Props> = ({ gate, onSelectRole, onOpenQr, 
       id: 'faculty' as RoleView,
       title: t('roleFacultyTitle'),
       desc: t('roleFacultyDesc'),
-      accent: 'var(--faculty)',
+      accent: 'var(--olive)',
       badge: 'Protected · 3D',
       icon: BookOpen,
     },
@@ -40,8 +40,8 @@ export const RoleSelectView: React.FC<Props> = ({ gate, onSelectRole, onOpenQr, 
       id: 'management' as RoleView,
       title: t('roleMgmtTitle'),
       desc: t('roleMgmtDesc'),
-      accent: 'var(--management)',
-      badge: 'Admin Portal',
+      accent: 'var(--brown-text)',
+      badge: 'Admin · 2D & 3D',
       icon: ShieldCheck,
     },
   ];
@@ -50,8 +50,8 @@ export const RoleSelectView: React.FC<Props> = ({ gate, onSelectRole, onOpenQr, 
     <main className="page-wrap" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 'calc(100vh - 80px)' }}>
       <div style={{ maxWidth: 1020, width: '100%', margin: '0 auto' }}>
         <div className="flex items-center justify-between wrap gap-3 mb-4">
-          <div className="chip chip-maroon" style={{ padding: '8px 14px', fontSize: 13 }}>
-            <MapPin size={15} color={gate === 'main' ? 'var(--route-green)' : 'var(--route-blue)'} />
+          <div className="chip chip-sage" style={{ padding: '8px 14px', fontSize: 13 }}>
+            <MapPin size={15} color={gate === 'main' ? 'var(--start-marker)' : 'var(--terracotta)'} />
             <span>{t('startingAt')}: <strong>{gate === 'back' ? t('backGate') : t('mainGate')}</strong></span>
           </div>
           <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenQr}>
@@ -93,18 +93,17 @@ export const RoleSelectView: React.FC<Props> = ({ gate, onSelectRole, onOpenQr, 
                   <div className="flex items-center justify-between gap-2 mb-4">
                     <div
                       style={{
-                        width: 54,
-                        height: 54,
-                        borderRadius: 16,
-                        background: 'var(--maroon)',
-                        color: '#FFFDF8',
+                        width: 52,
+                        height: 52,
+                        borderRadius: 14,
+                        background: 'var(--olive)',
+                        color: '#FFFFFF',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        boxShadow: '0 8px 20px rgba(101, 43, 53, 0.24)',
                       }}
                     >
-                      <Icon size={26} />
+                      <Icon size={25} />
                     </div>
                     <span
                       className="chip"
@@ -112,7 +111,7 @@ export const RoleSelectView: React.FC<Props> = ({ gate, onSelectRole, onOpenQr, 
                         fontSize: 11,
                         fontWeight: 700,
                         borderColor: 'var(--border)',
-                        background: 'var(--bg)',
+                        background: 'var(--ui-surface-alt)',
                         color: role.accent,
                       }}
                     >
@@ -130,7 +129,7 @@ export const RoleSelectView: React.FC<Props> = ({ gate, onSelectRole, onOpenQr, 
                 <div
                   className="flex items-center justify-between mt-4"
                   style={{
-                    color: 'var(--primary)',
+                    color: 'var(--olive-dark)',
                     fontWeight: 700,
                     fontSize: 14,
                     paddingTop: 14,

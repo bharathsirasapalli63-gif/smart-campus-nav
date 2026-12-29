@@ -60,8 +60,8 @@ export const AuthLoginCard: React.FC<Props> = ({ role, onSuccess, t }) => {
               width: 48,
               height: 48,
               borderRadius: 14,
-              background: 'var(--primary)',
-              color: '#FFFDF8',
+              background: 'var(--olive)',
+              color: '#FFFFFF',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -161,7 +161,7 @@ export const AuthLoginCard: React.FC<Props> = ({ role, onSuccess, t }) => {
         ) : (
           <form onSubmit={handleForgot} className="flex-col gap-3" style={{ display: 'flex' }}>
             {resetSent ? (
-              <div style={{ padding: 14, borderRadius: 12, background: 'var(--success-soft)', color: '#047857', fontSize: 13.5, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ padding: 14, borderRadius: 12, background: 'var(--success-soft)', color: 'var(--olive-dark)', fontSize: 13.5, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <CheckCircle2 size={18} />
                 <span>{t('resetSent')}</span>
               </div>

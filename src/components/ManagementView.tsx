@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Building2, DoorOpen, AlertTriangle, ClipboardList, Users, Map as MapIcon,
-  Route, ShieldCheck, LogOut, LayoutDashboard, Plus, Trash2, Check, X, HelpCircle,
+  Route, ShieldCheck, LogOut, LayoutDashboard, Plus, Trash2, Check, X, HelpCircle, Box, Layers,
 } from 'lucide-react';
 import { apiFetch } from '../api';
 import { AuthLoginCard } from './AuthLoginCard';
@@ -18,9 +18,11 @@ interface Props {
 }
 
 type MgmtSection = 'overview' | 'map' | 'paths' | 'requests' | 'staff';
+type MapViewTab = 'both' | '2d' | '3d' | 'data';
 
 export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout, onCampusUpdated, showToast, t }) => {
   const [section, setSection] = useState<MgmtSection>('overview');
+  const [mapTab, setMapTab] = useState<MapViewTab>('both');
   const [stats, setStats] = useState({ buildings: 0, rooms: 0, pathReports: 0, pendingRequests: 0 });
   const [buildings, setBuildings] = useState<Building[]>([]);
   const [floors, setFloors] = useState<Floor[]>([]);
@@ -163,6 +165,12 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
     `${p.label} ${p.from_label} ${p.to_label} ${p.status}`.toLowerCase().includes(filterText.toLowerCase())
   );
 
+  const openMapView = (tab: MapViewTab) => {
+    setSection('map');
+    setMapTab(tab);
+    setFilterText('');
+  };
+
   return (
     <main className="page-wrap-wide mgmt-mode">
       {/* Header strip */}
@@ -170,7 +178,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
         <div>
           <div className="flex items-center gap-2 wrap">
             <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>{t('mgmtTitle')}</h1>
-            <span className="badge" style={{ background: 'var(--primary)', color: '#FFFDF8' }}>
+            <span className="badge" style={{ background: 'var(--olive)', color: '#FFFFFF' }}>
               <ShieldCheck size={12} /> {t('mgmtAdminBadge')}
             </span>
           </div>
@@ -182,12 +190,12 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
       </div>
 
       <div className="mgmt-layout">
-        {/* Sidebar: Overview + strictly 4 main management sections */}
+        {/* Sidebar: Overview + strictly 4 primary management sections */}
         <nav className="card-solid mgmt-sidebar" aria-label="Management navigation">
           <button type="button" className={`mgmt-nav-item ${section === 'overview' ? 'active' : ''}`} onClick={() => setSection('overview')}>
             <LayoutDashboard size={17} /> {t('mgmtNavOverview')}
           </button>
-          <button type="button" className={`mgmt-nav-item ${section === 'map' ? 'active' : ''}`} onClick={() => { setSection('map'); setFilterText(''); }}>
+          <button type="button" className={`mgmt-nav-item ${section === 'map' ? 'active' : ''}`} onClick={() => openMapView('both')}>
             <MapIcon size={17} /> {t('mgmtNavMap')}
           </button>
           <button type="button" className={`mgmt-nav-item ${section === 'paths' ? 'active' : ''}`} onClick={() => { setSection('paths'); setFilterText(''); }}>
@@ -203,24 +211,24 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
         </nav>
 
         <div className="flex-col gap-4" style={{ display: 'flex' }}>
-          {/* OVERVIEW DASHBOARD: 2x2 dynamic stats + 4 quick actions */}
+          {/* OVERVIEW DASHBOARD: 2x2 dynamic stats + 2D/3D Maps column + 4 quick actions */}
           {section === 'overview' && (
             <>
               <div className="stats-grid-2x2">
                 {[
-                  { label: t('statBuildings'), val: stats.buildings, icon: Building2, color: 'var(--primary)' },
-                  { label: t('statRooms'), val: stats.rooms, icon: DoorOpen, color: 'var(--route-blue)' },
-                  { label: t('statPathReports'), val: stats.pathReports, icon: AlertTriangle, color: 'var(--warning)' },
-                  { label: t('statPendingReqs'), val: stats.pendingRequests, icon: ClipboardList, color: 'var(--route-green)' },
+                  { label: t('statBuildings'), val: stats.buildings, icon: Building2, color: 'var(--olive-dark)' },
+                  { label: t('statRooms'), val: stats.rooms, icon: DoorOpen, color: 'var(--olive)' },
+                  { label: t('statPathReports'), val: stats.pathReports, icon: AlertTriangle, color: 'var(--terracotta)' },
+                  { label: t('statPendingReqs'), val: stats.pendingRequests, icon: ClipboardList, color: 'var(--brown-text)' },
                 ].map(st => {
                   const Icon = st.icon;
                   return (
                     <div key={st.label} className="card-solid p-5 flex items-center justify-between gap-3">
                       <div>
                         <div className="text-sm font-semibold text-muted">{st.label}</div>
-                        <div style={{ fontSize: 34, fontWeight: 800, lineHeight: 1.15, marginTop: 4 }}>{st.val}</div>
+                        <div style={{ fontSize: 34, fontWeight: 800, lineHeight: 1.15, marginTop: 4, color: 'var(--text)' }}>{st.val}</div>
                       </div>
-                      <div style={{ width: 52, height: 52, borderRadius: 16, background: 'var(--surface-solid)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: st.color }}>
+                      <div style={{ width: 52, height: 52, borderRadius: 14, background: 'var(--sage-light)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: st.color }}>
                         <Icon size={24} />
                       </div>
                     </div>
@@ -228,8 +236,53 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                 })}
               </div>
 
+              {/* Dedicated 2D & 3D Maps column in Overview */}
+              <div className="card-solid p-5">
+                <div className="flex items-center justify-between wrap gap-2 mb-3">
+                  <div>
+                    <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>Campus Maps (2D &amp; 3D)</h2>
+                    <p className="text-xs text-muted" style={{ margin: '2px 0 0' }}>
+                      Inspect both synchronized Natural Campus maps directly inside Management.
+                    </p>
+                  </div>
+                  <div className="flex wrap gap-2">
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={() => openMapView('2d')}>
+                      <MapIcon size={14} /> Open 2D Map
+                    </button>
+                    <button type="button" className="btn btn-primary btn-sm" onClick={() => openMapView('3d')}>
+                      <Box size={14} /> Open 3D Map
+                    </button>
+                  </div>
+                </div>
+
+                <div className="dual-map-grid">
+                  <div style={{ borderRadius: 14, border: '1px solid var(--border)', overflow: 'hidden', background: 'var(--map-bg)' }}>
+                    <div className="flex items-center justify-between" style={{ padding: '8px 12px', background: 'var(--ui-surface-alt)', borderBottom: '1px solid var(--border)' }}>
+                      <span className="text-xs font-bold flex items-center gap-2"><MapIcon size={14} color="var(--olive-dark)" /> 2D Campus Map</span>
+                      <button type="button" className="btn btn-ghost btn-sm" style={{ minHeight: 28, padding: '0 8px', fontSize: 11.5 }} onClick={() => openMapView('2d')}>Expand</button>
+                    </div>
+                    <iframe
+                      src="/campus-2d/index.html?from=auto_stand"
+                      title="Management 2D Campus Map"
+                      style={{ width: '100%', height: 320, border: 'none', display: 'block' }}
+                    />
+                  </div>
+                  <div style={{ borderRadius: 14, border: '1px solid var(--border)', overflow: 'hidden', background: 'var(--map-bg)' }}>
+                    <div className="flex items-center justify-between" style={{ padding: '8px 12px', background: 'var(--ui-surface-alt)', borderBottom: '1px solid var(--border)' }}>
+                      <span className="text-xs font-bold flex items-center gap-2"><Box size={14} color="var(--terracotta)" /> 3D Campus Map</span>
+                      <button type="button" className="btn btn-ghost btn-sm" style={{ minHeight: 28, padding: '0 8px', fontSize: 11.5 }} onClick={() => openMapView('3d')}>Expand</button>
+                    </div>
+                    <iframe
+                      src="/campus-3d/index.html"
+                      title="Management 3D Campus Map"
+                      style={{ width: '100%', height: 320, border: 'none', display: 'block' }}
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div>
-                <h2 style={{ margin: '8px 0 12px', fontSize: 17, fontWeight: 800 }}>{t('quickActionsTitle')}</h2>
+                <h2 style={{ margin: '6px 0 12px', fontSize: 17, fontWeight: 800 }}>{t('quickActionsTitle')}</h2>
                 <div className="stats-grid-2x2">
                   {[
                     { title: t('qaEditMap'), desc: t('qaEditMapDesc'), target: 'map' as MgmtSection, icon: MapIcon },
@@ -244,13 +297,13 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                         type="button"
                         className="card-solid p-5"
                         style={{ textAlign: 'left', cursor: 'pointer', display: 'flex', gap: 14, alignItems: 'flex-start' }}
-                        onClick={() => setSection(qa.target)}
+                        onClick={() => qa.target === 'map' ? openMapView('both') : setSection(qa.target)}
                       >
-                        <div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--primary)', color: '#FFFDF8', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                        <div style={{ width: 44, height: 44, borderRadius: 12, background: 'var(--olive)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                           <Icon size={20} />
                         </div>
                         <div>
-                          <div className="font-bold" style={{ fontSize: 15 }}>{qa.title}</div>
+                          <div className="font-bold" style={{ fontSize: 15, color: 'var(--text)' }}>{qa.title}</div>
                           <div className="text-xs text-muted mt-1">{qa.desc}</div>
                         </div>
                       </button>
@@ -261,12 +314,81 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
             </>
           )}
 
-          {/* SECTION 1: Campus Map Management */}
+          {/* SECTION 1: Campus Map Management (with 2D Map, 3D Map, Side-by-Side, and Buildings/Rooms data) */}
           {section === 'map' && (
             <>
+              <div className="card-solid p-4 flex items-center justify-between wrap gap-2">
+                <div className="flex items-center gap-2 wrap">
+                  <button type="button" className={`btn btn-sm ${mapTab === 'both' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setMapTab('both')}>
+                    <Layers size={14} /> 2D &amp; 3D Maps
+                  </button>
+                  <button type="button" className={`btn btn-sm ${mapTab === '2d' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setMapTab('2d')}>
+                    <MapIcon size={14} /> 2D Map
+                  </button>
+                  <button type="button" className={`btn btn-sm ${mapTab === '3d' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setMapTab('3d')}>
+                    <Box size={14} /> 3D Map
+                  </button>
+                  <button type="button" className={`btn btn-sm ${mapTab === 'data' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setMapTab('data')}>
+                    <Building2 size={14} /> Buildings &amp; Rooms
+                  </button>
+                </div>
+                <span className="chip chip-sage text-xs">Natural Campus Theme</span>
+              </div>
+
+              {mapTab === 'both' && (
+                <div className="dual-map-grid">
+                  <div className="card-solid" style={{ overflow: 'hidden' }}>
+                    <div className="flex items-center justify-between" style={{ padding: '10px 14px', background: 'var(--ui-surface-alt)', borderBottom: '1px solid var(--border)' }}>
+                      <span className="text-sm font-bold flex items-center gap-2"><MapIcon size={15} color="var(--olive-dark)" /> 2D Campus Map</span>
+                      <span className="badge badge-approved">Live</span>
+                    </div>
+                    <iframe
+                      src="/campus-2d/index.html?from=auto_stand"
+                      title="Management 2D Map Side-by-Side"
+                      style={{ width: '100%', height: 520, border: 'none', display: 'block', background: 'var(--map-bg)' }}
+                      allowFullScreen
+                    />
+                  </div>
+                  <div className="card-solid" style={{ overflow: 'hidden' }}>
+                    <div className="flex items-center justify-between" style={{ padding: '10px 14px', background: 'var(--ui-surface-alt)', borderBottom: '1px solid var(--border)' }}>
+                      <span className="text-sm font-bold flex items-center gap-2"><Box size={15} color="var(--terracotta)" /> 3D Campus Map</span>
+                      <span className="badge badge-pending">Updated 3D</span>
+                    </div>
+                    <iframe
+                      src="/campus-3d/index.html"
+                      title="Management 3D Map Side-by-Side"
+                      style={{ width: '100%', height: 520, border: 'none', display: 'block', background: 'var(--map-bg)' }}
+                      allowFullScreen
+                    />
+                  </div>
+                </div>
+              )}
+
+              {mapTab === '2d' && (
+                <div className="embed-map-shell" style={{ height: 'calc(100vh - 250px)', minHeight: 580 }}>
+                  <iframe
+                    src="/campus-2d/index.html?from=auto_stand"
+                    title="Management Full 2D Campus Map"
+                    className="embed-map-iframe"
+                    allowFullScreen
+                  />
+                </div>
+              )}
+
+              {mapTab === '3d' && (
+                <div className="embed-map-shell" style={{ height: 'calc(100vh - 250px)', minHeight: 580 }}>
+                  <iframe
+                    src="/campus-3d/index.html"
+                    title="Management Full 3D Campus Map"
+                    className="embed-map-iframe"
+                    allowFullScreen
+                  />
+                </div>
+              )}
+
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 16 }}>
                 <form onSubmit={handleAddBuilding} className="card-solid p-5 flex-col gap-3" style={{ display: 'flex' }}>
-                  <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}><Plus size={16} /> {t('addBuilding')}</h2>
+                  <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6 }}><Plus size={16} /> {t('addBuilding')}</h2>
                   <div className="flex gap-2">
                     <input className="input" style={{ width: 96 }} required placeholder={t('buildingCode')} value={newBldg.code} onChange={e => setNewBldg(p => ({ ...p, code: e.target.value }))} />
                     <input className="input" required placeholder={t('buildingName')} value={newBldg.name} onChange={e => setNewBldg(p => ({ ...p, name: e.target.value }))} />
@@ -279,7 +401,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                 </form>
 
                 <form onSubmit={handleAddRoom} className="card-solid p-5 flex-col gap-3" style={{ display: 'flex' }}>
-                  <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}><Plus size={16} /> {t('addRoom')}</h2>
+                  <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6 }}><Plus size={16} /> {t('addRoom')}</h2>
                   <div className="flex gap-2">
                     <select className="select" value={newRoom.building_id} onChange={e => {
                       const bid = e.target.value;
@@ -330,6 +452,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                         <th>{t('buildingName')}</th>
                         <th>{t('floor')}</th>
                         <th>{t('roomType')}</th>
+                        <th>2D / 3D Maps</th>
                         <th>{t('actions')}</th>
                       </tr>
                     </thead>
@@ -341,6 +464,12 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                           <td>{r.building_name}</td>
                           <td>{r.floor_label}</td>
                           <td><span className="chip" style={{ fontSize: 11 }}>{r.room_type}</span></td>
+                          <td>
+                            <div className="flex gap-2">
+                              <button type="button" className="btn btn-secondary btn-sm" style={{ minHeight: 30, padding: '0 9px', fontSize: 11.5 }} onClick={() => setMapTab('2d')}>2D</button>
+                              <button type="button" className="btn btn-primary btn-sm" style={{ minHeight: 30, padding: '0 9px', fontSize: 11.5 }} onClick={() => setMapTab('3d')}>3D</button>
+                            </div>
+                          </td>
                           <td>
                             <button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirmDelete({ id: r.id, label: `${r.room_code} — ${r.name}` })}>
                               <Trash2 size={14} color="var(--danger)" />
@@ -387,7 +516,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                           </span>
                         </td>
                         <td>
-                          <input type="checkbox" checked={Boolean(p.accessible)} onChange={e => updatePathStatus(p, p.status, e.target.checked)} />
+                          <input type="checkbox" checked={Boolean(p.accessible)} onChange={e => updatePathStatus(p, p.status, e.target.checked)} style={{ accentColor: 'var(--olive)' }} />
                         </td>
                         <td>
                           <select
@@ -427,7 +556,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                     </div>
                     <div className="text-xs text-muted mt-2">By <strong>{rq.submitted_by_name}</strong> ({rq.submitted_by_role}) · {rq.reason}</div>
                     {rq.admin_comment && (
-                      <div className="text-xs mt-1" style={{ color: 'var(--primary)' }}><strong>{t('adminResponseLabel')}:</strong> {rq.admin_comment}</div>
+                      <div className="text-xs mt-1" style={{ color: 'var(--olive-dark)' }}><strong>{t('adminResponseLabel')}:</strong> {rq.admin_comment}</div>
                     )}
                     <div className="flex wrap gap-2 mt-3">
                       <input
@@ -437,8 +566,8 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                         value={commentByReq[rq.id] || ''}
                         onChange={e => setCommentByReq(prev => ({ ...prev, [rq.id]: e.target.value }))}
                       />
-                      <button type="button" className="btn btn-route btn-sm" onClick={() => reviewRequest(rq.id, 'approved')}><Check size={14} /> {t('approve')}</button>
-                      <button type="button" className="btn btn-danger btn-sm" onClick={() => reviewRequest(rq.id, 'rejected')}><X size={14} /> {t('reject')}</button>
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => reviewRequest(rq.id, 'approved')}><Check size={14} /> {t('approve')}</button>
+                      <button type="button" className="btn btn-route btn-sm" onClick={() => reviewRequest(rq.id, 'rejected')}><X size={14} /> {t('reject')}</button>
                       <button type="button" className="btn btn-secondary btn-sm" onClick={() => reviewRequest(rq.id, 'info_required')}><HelpCircle size={14} /> {t('needInfo')}</button>
                     </div>
                   </div>
@@ -451,7 +580,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
           {section === 'staff' && (
             <>
               <form onSubmit={handleAddStaff} className="card-solid p-5">
-                <h2 style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 800 }}><Plus size={16} /> {t('addFaculty')}</h2>
+                <h2 style={{ margin: '0 0 12px', fontSize: 16, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6 }}><Plus size={16} /> {t('addFaculty')}</h2>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
                   <input className="input" required placeholder="Full Name" value={newStaff.full_name} onChange={e => setNewStaff(p => ({ ...p, full_name: e.target.value }))} />
                   <input className="input" type="email" required placeholder="Email (@viit.edu.in)" value={newStaff.email} onChange={e => setNewStaff(p => ({ ...p, email: e.target.value }))} />

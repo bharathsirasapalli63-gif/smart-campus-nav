@@ -337,7 +337,7 @@
 
     // Trees (drawn after lawns/roads, subtle canopies)
     DATA.trees.forEach(([tx, ty, tr]) => {
-      el("circle", { cx: tx + 1.5, cy: ty + 2, r: tr, fill: "rgba(15,23,42,0.12)" }, layers.details);
+      el("circle", { cx: tx + 1.5, cy: ty + 2, r: tr, fill: "rgba(48,46,41,0.14)" }, layers.details);
       el("circle", { cx: tx, cy: ty, r: tr, fill: "var(--tree-fill)", stroke: "var(--tree-dark)", "stroke-width": 0.9 }, layers.details);
     });
 
@@ -656,18 +656,18 @@
       el("path", { d, class: "route-line-dash" }, layers.route);
     }
 
-    // Start marker (emerald)
+    // Start marker (dark sage green)
     const start = pts[0];
-    const sg = el("g", { filter: "url(#pinShadow)" }, layers.markers);
-    el("circle", { cx: start.x, cy: start.y, r: 9, fill: "#059669", opacity: 0.35, class: "pulse-ring" }, sg);
-    el("circle", { cx: start.x, cy: start.y, r: 7.5, fill: "#059669", stroke: "#fff", "stroke-width": 2.4 }, sg);
+    const sg = el("g", { filter: "url(#pinShadow)", class: "marker-start-group" }, layers.markers);
+    el("circle", { cx: start.x, cy: start.y, r: 12, fill: "#657B55", opacity: 0.2, class: "marker-halo" }, sg);
+    el("circle", { cx: start.x, cy: start.y, r: 7.5, fill: "#657B55", stroke: "#FFFFFF", "stroke-width": 2.4 }, sg);
 
-    // End pin (red teardrop)
+    // End pin (terracotta teardrop)
     const end = pts[pts.length - 1];
-    const eg = el("g", { transform: `translate(${end.x} ${end.y})`, filter: "url(#pinShadow)" }, layers.markers);
-    el("circle", { cx: 0, cy: 0, r: 8, fill: "#dc2626", opacity: 0.3, class: "pulse-ring" }, eg);
-    el("path", { d: "M0,0 C-7,-9 -11,-15 -11,-21 A11,11 0 1,1 11,-21 C11,-15 7,-9 0,0 Z", fill: "#dc2626", stroke: "#fff", "stroke-width": 2 }, eg);
-    el("circle", { cx: 0, cy: -21, r: 4, fill: "#fff" }, eg);
+    const eg = el("g", { transform: `translate(${end.x} ${end.y})`, filter: "url(#pinShadow)", class: "marker-dest-group" }, layers.markers);
+    el("circle", { cx: 0, cy: 0, r: 11, fill: "#C97957", opacity: 0.22, class: "marker-halo" }, eg);
+    el("path", { d: "M0,0 C-7,-9 -11,-15 -11,-21 A11,11 0 1,1 11,-21 C11,-15 7,-9 0,0 Z", fill: "#C97957", stroke: "#FFFFFF", "stroke-width": 2 }, eg);
+    el("circle", { cx: 0, cy: -21, r: 4, fill: "#FFFFFF" }, eg);
   }
 
   function computeAndDisplayRoute() {

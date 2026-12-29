@@ -311,11 +311,11 @@ export const FacultyView: React.FC<Props> = ({ token, user, onLogin, onLogout, s
 
       {/* F. Verbatim Uploaded 3D Campus Map */}
       {tab === 'map' && (
-        <div className="embed-3d-shell" style={{ height: 'calc(100vh - 230px)', minHeight: 580 }}>
+        <div className="embed-map-shell" style={{ height: 'calc(100vh - 230px)', minHeight: 580, background: 'var(--map-bg)' }}>
           <iframe
             src="/campus-3d/index.html"
             title="VIIT Duvvada 3D Campus Map (Faculty)"
-            className="embed-3d-iframe"
+            className="embed-map-iframe"
             allowFullScreen
           />
         </div>

@@ -43,8 +43,8 @@ app.get('/api/qr', async (req, res) => {
     const backUrl = `${origin}/?gate=back`;
 
     const [mainQr, backQr] = await Promise.all([
-      QRCode.toDataURL(mainUrl, { width: 280, margin: 2, color: { dark: '#302B2B', light: '#FFFDF8' } }),
-      QRCode.toDataURL(backUrl, { width: 280, margin: 2, color: { dark: '#302B2B', light: '#FFFDF8' } }),
+      QRCode.toDataURL(mainUrl, { width: 280, margin: 2, color: { dark: '#302E29', light: '#F7F3E9' } }),
+      QRCode.toDataURL(backUrl, { width: 280, margin: 2, color: { dark: '#302E29', light: '#F7F3E9' } }),
     ]);
 
     res.json({

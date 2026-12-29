@@ -135,13 +135,13 @@
     },
 
     categories: {
-      academic: { label: "Academic Block", fill: "#dbeafe", stroke: "#2563eb", badge: "#2563eb", darkFill: "#1e3a5f", darkStroke: "#60a5fa" },
-      labs:     { label: "Labs / Dept", fill: "#cffafe", stroke: "#0891b2", badge: "#0891b2", darkFill: "#163b47", darkStroke: "#22d3ee" },
-      amenity:  { label: "Canteen", fill: "#fef3c7", stroke: "#d97706", badge: "#d97706", darkFill: "#4a3312", darkStroke: "#fbbf24" },
-      sports:   { label: "Sports & Grounds", fill: "#d1fae5", stroke: "#059669", badge: "#059669", darkFill: "#133a2c", darkStroke: "#34d399" },
-      hostel:   { label: "Hostel", fill: "#fce7f3", stroke: "#db2777", badge: "#db2777", darkFill: "#4a1c36", darkStroke: "#f472b6" },
-      parking:  { label: "Parking / Bus Bay", fill: "#e2e8f0", stroke: "#475569", badge: "#475569", darkFill: "#263244", darkStroke: "#94a3b8" },
-      landmark: { label: "Gate & School", fill: "#fee2e2", stroke: "#dc2626", badge: "#dc2626", darkFill: "#4c1d1d", darkStroke: "#f87171" },
+      academic: { label: "Academic Block", fill: "#FFFFFF", stroke: "#B6A58D", badge: "#788B62", darkFill: "#46433C", darkStroke: "#A8C99A" },
+      labs:     { label: "Labs / Dept", fill: "#E8DCC5", stroke: "#B6A58D", badge: "#657B55", darkFill: "#3C3933", darkStroke: "#788B62" },
+      amenity:  { label: "Canteen", fill: "#D9B58B", stroke: "#B6A58D", badge: "#C97957", darkFill: "#5E4934", darkStroke: "#D9B58B" },
+      sports:   { label: "Sports & Grounds", fill: "#A8C99A", stroke: "#788B62", badge: "#657B55", darkFill: "#414B38", darkStroke: "#788B62" },
+      hostel:   { label: "Hostel", fill: "#E8DCC5", stroke: "#B6A58D", badge: "#788B62", darkFill: "#444038", darkStroke: "#B6A58D" },
+      parking:  { label: "Parking / Bus Bay", fill: "#E2DACB", stroke: "#B6A58D", badge: "#594F43", darkFill: "#3E3B35", darkStroke: "#948A7A" },
+      landmark: { label: "Gate & School", fill: "#E5ECDD", stroke: "#788B62", badge: "#C97957", darkFill: "#414B38", darkStroke: "#C97957" },
     },
 
     // Outer campus slab matching viit-3d-map terrain bounds [-166,166] × [-148,148]
@@ -207,7 +207,7 @@
       // Play Ground sandy outer area (-28..48, -112..-50)
       rBox(-28, -112, 48, -50, 8, { fill: "var(--turf-a)", stroke: "var(--plaza-stroke)", sw: 1.4 }),
       // Red outdoor court (26..46, 74..94) beside blue basketball court
-      rBox(26, 74, 46, 94, 4, { fill: "var(--court-clay)", stroke: "#9a3412", sw: 1.4 }),
+      rBox(26, 74, 46, 94, 4, { fill: "var(--court-clay)", stroke: "#B16445", sw: 1.4 }),
     ],
 
     // Exact tree positions copied from CAMPUS_TREES in viit-3d-map/index.html
@@ -253,7 +253,7 @@
           // Wing F (E–NE — Solar Array Wing)
           rotBoxShape(48, 22, 34, 16.5, -Math.PI * 0.12, 3),
           // Wing E (SE — CSE / AICTE IDEA Lab)
-          rotBoxShape(48, 42, 30, 13, Math.PI * 0.30, 3, { fill: "#bae6fd", stroke: "#0284c7" }),
+          rotBoxShape(48, 42, 30, 13, Math.PI * 0.30, 3, { fill: "#E5ECDD", stroke: "#788B62" }),
           // Solar strip accents
           rotBoxShape(48, 22, 22, 6.5, -Math.PI * 0.12, 1, { pattern: "solarPattern", sw: 0.7 }),
           rotBoxShape(42, 4, 18, 5, -Math.PI * 0.28, 1, { pattern: "solarPattern", sw: 0.7 }),
@@ -284,7 +284,7 @@
         },
         extraShapes: [
           // SA side green entry porch
-          rBox(22, -88, 34, -84.2, 2, { fill: "#10b981", stroke: "#047857", sw: 1.2 }),
+          rBox(22, -88, 34, -84.2, 2, { fill: "#788B62", stroke: "#657B55", sw: 1.2 }),
         ],
         wingLabels: [
           { text: "SA Wing", x: px(32), y: py(-99) },
@@ -305,7 +305,7 @@
         shape: rBox(-118, -30, -101, 34, 4),
         extraShapes: [
           // Center entry porch on east face
-          rBox(-101, -2, -98, 6, 1.5, { fill: "#10b981", stroke: "#047857", sw: 1.2 }),
+          rBox(-101, -2, -98, 6, 1.5, { fill: "#788B62", stroke: "#657B55", sw: 1.2 }),
         ],
         wingLabels: [
           { text: "DB", x: px(-109.5), y: py(-17) },
@@ -338,9 +338,9 @@
         tags: ["Workshops", "Core Mechanical Labs", "Skylight Roof Bays"],
         shape: rBox(-130, 40, -102, 56, 4),
         extraShapes: [
-          rBox(-126.2, 43, -121.8, 53, 1, { fill: "#bae6fd", stroke: "#0284c7", sw: 0.9 }),
-          rBox(-118.2, 43, -113.8, 53, 1, { fill: "#bae6fd", stroke: "#0284c7", sw: 0.9 }),
-          rBox(-110.2, 43, -105.8, 53, 1, { fill: "#bae6fd", stroke: "#0284c7", sw: 0.9 }),
+          rBox(-126.2, 43, -121.8, 53, 1, { fill: "#E5ECDD", stroke: "#788B62", sw: 0.9 }),
+          rBox(-118.2, 43, -113.8, 53, 1, { fill: "#E5ECDD", stroke: "#788B62", sw: 0.9 }),
+          rBox(-110.2, 43, -105.8, 53, 1, { fill: "#E5ECDD", stroke: "#788B62", sw: 0.9 }),
         ],
       },
       {
@@ -398,10 +398,10 @@
         tags: ["Yellow Bus Fleet", "East Road Access"],
         shape: rBox(74, -14, 102, 20, 4, { pattern: "parkingPattern" }),
         extraShapes: [
-          rBox(78, -9.8, 92, -6.2, 1, { fill: "#facc15", stroke: "#ca8a04", sw: 0.9 }),
-          rBox(78, -1.8, 92, 1.8, 1, { fill: "#facc15", stroke: "#ca8a04", sw: 0.9 }),
-          rBox(78, 6.2, 92, 9.8, 1, { fill: "#facc15", stroke: "#ca8a04", sw: 0.9 }),
-          rBox(78, 13.2, 92, 16.8, 1, { fill: "#facc15", stroke: "#ca8a04", sw: 0.9 }),
+          rBox(78, -9.8, 92, -6.2, 1, { fill: "#D9B58B", stroke: "#B6A58D", sw: 0.9 }),
+          rBox(78, -1.8, 92, 1.8, 1, { fill: "#D9B58B", stroke: "#B6A58D", sw: 0.9 }),
+          rBox(78, 6.2, 92, 9.8, 1, { fill: "#D9B58B", stroke: "#B6A58D", sw: 0.9 }),
+          rBox(78, 13.2, 92, 16.8, 1, { fill: "#D9B58B", stroke: "#B6A58D", sw: 0.9 }),
         ],
       },
       {
@@ -457,7 +457,7 @@
         shape: { type: "ellipse", cx: px(-62), cy: py(16), rx: 35 * S, ry: 58 * S, pattern: "turfPattern" },
         extraShapes: [
           { type: "ellipse", cx: px(-62), cy: py(16), rx: 28 * S, ry: 49 * S, fill: "var(--grass-a)", stroke: "rgba(255,255,255,0.75)", sw: 1.8 },
-          rBox(-64, 4, -60, 28, 1.5, { fill: "#d9c098", stroke: "#a0845c", sw: 0.9 }),
+          rBox(-64, 4, -60, 28, 1.5, { fill: "#E8DCC5", stroke: "#B6A58D", sw: 0.9 }),
         ],
       },
       {
@@ -471,7 +471,7 @@
         aliases: ["play ground", "playground", "kabaddi", "kabaddi court", "north ground", "sports"],
         description: "Open rectangular sports ground directly west of Sagara Block and north of Central E–W Avenue, featuring the Kabaddi court.",
         tags: ["Kabaddi Court", "Open Sports Ground", "Beside Sagara Block"],
-        shape: rBox(-20, -90, -2, -74, 3, { courtColor: "#b45309" }),
+        shape: rBox(-20, -90, -2, -74, 3, { courtColor: "#C97957" }),
       },
       {
         id: "courts",
@@ -486,7 +486,7 @@
         tags: ["Blue Basketball Court", "Red Outdoor Court", "SE of Main Block"],
         shape: rBox(48, 72, 68, 92, 3, { courtColor: "var(--court-blue)" }),
         extraShapes: [
-          { type: "ellipse", cx: px(58), cy: py(82), rx: 3 * S, ry: 3 * S, fill: "#ea580c", stroke: "#fff", sw: 1 },
+          { type: "ellipse", cx: px(58), cy: py(82), rx: 3 * S, ry: 3 * S, fill: "#C97957", stroke: "#fff", sw: 1 },
         ],
       },
       {
@@ -500,7 +500,7 @@
         aliases: ["cricket nets", "nets", "practice", "batting"],
         description: "Practice cricket nets situated north of Darithri Block and south of VIPT along the west road.",
         tags: ["Cricket Practice", "North of Darithri"],
-        shape: rBox(-118, -56, -98, -46, 3, { courtColor: "#15803d" }),
+        shape: rBox(-118, -56, -98, -46, 3, { courtColor: "#788B62" }),
       },
       {
         id: "park",

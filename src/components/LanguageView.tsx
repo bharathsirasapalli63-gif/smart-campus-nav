@@ -17,8 +17,8 @@ export const LanguageView: React.FC<Props> = ({ gate, selectedLang, onSelectLang
     <main className="page-wrap" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: 'calc(100vh - 80px)' }}>
       <div style={{ maxWidth: 920, width: '100%', margin: '0 auto' }}>
         <div className="flex items-center justify-between wrap gap-3 mb-4">
-          <div className="chip chip-maroon">
-            <MapPin size={14} color={gate === 'main' ? 'var(--route-green)' : 'var(--route-blue)'} />
+          <div className="chip chip-sage">
+            <MapPin size={14} color={gate === 'main' ? 'var(--start-marker)' : 'var(--terracotta)'} />
             <span>{t('startingAt')}: <strong>{gate === 'back' ? t('backGate') : t('mainGate')}</strong></span>
           </div>
           <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenQr}>
@@ -28,7 +28,7 @@ export const LanguageView: React.FC<Props> = ({ gate, selectedLang, onSelectLang
         </div>
 
         <div className="mb-4" style={{ marginBottom: 28 }}>
-          <div className="flex items-center gap-2 mb-2" style={{ color: 'var(--primary)', fontWeight: 700, fontSize: 13 }}>
+          <div className="flex items-center gap-2 mb-2" style={{ color: 'var(--olive-dark)', fontWeight: 700, fontSize: 13 }}>
             <Globe size={18} />
             <span>VIIT Duvvada · 360° Smart Campus</span>
           </div>
@@ -59,8 +59,8 @@ export const LanguageView: React.FC<Props> = ({ gate, selectedLang, onSelectLang
                   justifyContent: 'space-between',
                   minHeight: 196,
                   borderWidth: isSelected ? 2 : 1,
-                  borderColor: isSelected ? 'var(--primary)' : 'var(--border)',
-                  background: isSelected ? 'var(--surface-solid)' : 'var(--surface)',
+                  borderColor: isSelected ? 'var(--olive)' : 'var(--border)',
+                  background: isSelected ? 'var(--sage-light)' : 'var(--ui-surface)',
                 }}
               >
                 <div>
@@ -71,7 +71,7 @@ export const LanguageView: React.FC<Props> = ({ gate, selectedLang, onSelectLang
                       textTransform: 'uppercase',
                       letterSpacing: '0.06em',
                       marginBottom: 14,
-                      background: 'var(--bg)',
+                      background: 'var(--ui-surface-alt)',
                     }}
                   >
                     {langOpt.code.toUpperCase()} · {langOpt.englishName}
@@ -82,7 +82,7 @@ export const LanguageView: React.FC<Props> = ({ gate, selectedLang, onSelectLang
                   <p className="text-sm text-muted mt-2" style={{ marginBottom: 0 }}>{langOpt.greeting}</p>
                 </div>
 
-                <div className="flex items-center justify-between mt-4" style={{ color: 'var(--primary)', fontWeight: 700, fontSize: 14 }}>
+                <div className="flex items-center justify-between mt-4" style={{ color: 'var(--olive-dark)', fontWeight: 700, fontSize: 14 }}>
                   <span>{langOpt.hint}</span>
                   <ArrowRight size={18} />
                 </div>

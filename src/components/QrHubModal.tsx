@@ -57,12 +57,12 @@ export const QrHubModal: React.FC<Props> = ({ open, onClose, activeGate, onSelec
                 className="card-solid p-4 flex-col gap-3"
                 style={{
                   borderWidth: isActive ? 2 : 1,
-                  borderColor: isActive ? 'var(--route-green)' : 'var(--border)',
+                  borderColor: isActive ? 'var(--olive)' : 'var(--border)',
                 }}
               >
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2 font-bold">
-                    <MapPin size={16} color={g === 'main' ? 'var(--route-green)' : 'var(--route-blue)'} />
+                    <MapPin size={16} color={g === 'main' ? 'var(--start-marker)' : 'var(--terracotta)'} />
                     {g === 'main' ? t('mainGate') : t('backGate')}
                   </span>
                   {isActive && <span className="badge badge-approved">{t('active')}</span>}
@@ -70,7 +70,7 @@ export const QrHubModal: React.FC<Props> = ({ open, onClose, activeGate, onSelec
 
                 <div
                   style={{
-                    background: '#FFFDF8',
+                    background: '#F7F3E9',
                     borderRadius: 16,
                     padding: 12,
                     display: 'flex',

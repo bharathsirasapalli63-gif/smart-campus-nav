@@ -72,7 +72,7 @@ export const CampusAssistant: React.FC<Props> = ({ open, onClose, gate, onNaviga
       <div className="modal-card flex-col gap-3" style={{ maxWidth: 580, display: 'flex' }} onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div style={{ width: 38, height: 38, borderRadius: 12, background: 'var(--primary)', color: '#FFFDF8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: 38, height: 38, borderRadius: 12, background: 'var(--olive)', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Bot size={20} />
             </div>
             <div>
@@ -129,8 +129,8 @@ export const CampusAssistant: React.FC<Props> = ({ open, onClose, gate, onNaviga
                 maxWidth: '88%',
                 padding: '10px 14px',
                 borderRadius: 16,
-                background: m.role === 'user' ? 'var(--primary)' : 'var(--surface-solid)',
-                color: m.role === 'user' ? '#FFFDF8' : 'var(--text)',
+                background: m.role === 'user' ? 'var(--olive)' : 'var(--surface-solid)',
+                color: m.role === 'user' ? '#FFFFFF' : 'var(--text)',
                 border: m.role === 'user' ? 'none' : '1px solid var(--border)',
                 fontSize: 13.5,
               }}

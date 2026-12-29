@@ -97,7 +97,7 @@ export const Header: React.FC<Props> = ({
                       justifyContent: 'space-between',
                       minHeight: 42,
                       padding: '0 12px',
-                      background: opt.code === lang ? 'var(--maroon-soft)' : undefined,
+                      background: opt.code === lang ? 'var(--sage-light)' : undefined,
                       color: 'var(--text)',
                     }}
                     onClick={() => {
