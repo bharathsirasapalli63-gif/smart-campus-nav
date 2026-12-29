@@ -147,6 +147,7 @@ export interface Helpline {
   room_id: string | null;
   hours: string;
   is_emergency: number;
+  sort_order?: number;
 }
 
 export interface CampusData {

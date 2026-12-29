@@ -1,3 +1,5 @@
+import QRCode from 'qrcode';
+import { PUBLIC_CAMPUS_FALLBACK } from './data/publicCampusFallback';
 import type { Lang, GateId, CampusData, Room, RouteResult, QrEntryData, AuthUser } from './types';
 
 // No API keys are stored in frontend source code.
@@ -12,6 +14,13 @@ export async function apiFetch<T = any>(path: string, options: RequestInit = {},
     headers.Authorization = `Bearer ${token}`;
   }
   const res = await fetch(path, { ...options, headers });
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    const err: any = new Error('BACKEND_UNAVAILABLE');
+    err.status = res.status;
+    err.isStatic = true;
+    throw err;
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err: any = new Error(data.error || `Request failed (${res.status})`);
@@ -22,10 +31,101 @@ export async function apiFetch<T = any>(path: string, options: RequestInit = {},
   return data as T;
 }
 
+function getBaseAppUrl(origin?: string): string {
+  if (origin && origin.startsWith('http')) return origin.replace(/\/$/, '');
+  if (typeof window !== 'undefined') {
+    return `${window.location.origin}${window.location.pathname}`.replace(/\/index\.html$/, '').replace(/\/$/, '');
+  }
+  return 'https://bharathsirasapalli63-gif.github.io/smart-campus-nav';
+}
+
+function localVerifiedAssistant(question: string) {
+  const q = question.toLowerCase();
+  const helpDesk = PUBLIC_CAMPUS_FALLBACK.helplines.find(h => h.office_key === 'reception') || PUBLIC_CAMPUS_FALLBACK.helplines[0];
+  const rules: Array<{ keys: string[]; match: (r: Room) => boolean }> = [
+    { keys: ['principal', 'admin', 'admission', 'office'], match: r => r.room_code === 'A-01' },
+    { keys: ['exam', 'hall ticket', 'controller'], match: r => r.room_code === 'C-01' },
+    { keys: ['library', 'book', 'dhara'], match: r => r.room_code === 'C-20' },
+    { keys: ['medical', 'clinic', 'hospital', 'first aid', 'doctor'], match: r => r.room_code === 'A-MED' },
+    { keys: ['security', 'guard', 'reception', 'help desk', 'helpdesk'], match: r => r.room_code === 'A-02' },
+    { keys: ['annaporna', 'canteen', 'food', 'lunch', 'eat'], match: r => r.room_code === 'AC-01' },
+    { keys: ['food bite', 'snack'], match: r => r.room_code === 'FB-01' },
+    { keys: ['parking', 'bike', 'car'], match: r => r.room_code === 'P-01' },
+    { keys: ['cse', 'computer science'], match: r => r.room_code === 'E-11' },
+    { keys: ['idea lab', 'aicte', 'e-02'], match: r => r.room_code === 'E-02' },
+    { keys: ['a-22', 'dassault', 'coe'], match: r => r.room_code === 'A-22' },
+    { keys: ['mechanical', 'mech'], match: r => r.room_code === 'D-01' },
+    { keys: ['sagara', 'ai&ds', 'ai & ds', 'data science'], match: r => r.room_code === 'SA-01' },
+    { keys: ['darithri', 'it department', 'mca'], match: r => r.room_code === 'DA-206' },
+    { keys: ['washroom', 'restroom', 'toilet'], match: r => r.room_type === 'washroom' },
+    { keys: ['seminar', 'auditorium', 'akcnb'], match: r => r.room_code === 'C-31' },
+    { keys: ['placement', 'crt'], match: r => r.room_code === 'C-11' },
+    { keys: ['hostel'], match: r => r.room_code === 'GH-01' },
+    { keys: ['sport', 'basketball', 'volleyball', 'court'], match: r => r.room_code === 'SC-01' },
+    { keys: ['pharmacy', 'vipt'], match: r => r.room_code === 'VP-01' },
+    { keys: ['bs&h', 'bsh', 'humanities'], match: r => r.room_code === 'BSH-01' },
+  ];
+
+  let matched = PUBLIC_CAMPUS_FALLBACK.rooms.find(rm => q.includes(rm.room_code.toLowerCase())) || null;
+  if (!matched) {
+    for (const rule of rules) {
+      if (rule.keys.some(k => q.includes(k))) {
+        matched = PUBLIC_CAMPUS_FALLBACK.rooms.find(rule.match) || null;
+        if (matched) break;
+      }
+    }
+  }
+  if (!matched) {
+    const tokens = q.split(/\W+/).filter(t => t.length > 3);
+    matched = PUBLIC_CAMPUS_FALLBACK.rooms.find(rm => tokens.some(t => rm.name.toLowerCase().includes(t))) || null;
+  }
+
+  if (!matched) {
+    return { verified: false, helpDesk, provider: 'verified-static-directory' };
+  }
+  return {
+    verified: true,
+    matchType: 'room' as const,
+    entity: {
+      roomId: matched.id,
+      roomCode: matched.room_code,
+      roomName: matched.name,
+      buildingName: matched.building_name,
+      floorLabel: matched.floor_label,
+      departmentName: matched.department_name,
+      description: matched.description,
+    },
+    distanceMeters: null,
+    estimatedMinutes: null,
+    provider: 'verified-static-directory',
+  };
+}
+
 export const campusApi = {
-  getQrCodes: (origin?: string) =>
-    apiFetch<QrEntryData>(`/api/qr${origin ? `?origin=${encodeURIComponent(origin)}` : ''}`),
-  getCampus: () => apiFetch<CampusData>('/api/campus'),
+  getQrCodes: async (origin?: string): Promise<QrEntryData> => {
+    const baseUrl = getBaseAppUrl(origin);
+    try {
+      return await apiFetch<QrEntryData>(`/api/qr?origin=${encodeURIComponent(baseUrl)}`);
+    } catch {
+      const mainUrl = `${baseUrl}/?gate=main`;
+      const backUrl = `${baseUrl}/?gate=back`;
+      const [mainQr, backQr] = await Promise.all([
+        QRCode.toDataURL(mainUrl, { width: 280, margin: 2, color: { dark: '#302E29', light: '#F7F3E9' } }),
+        QRCode.toDataURL(backUrl, { width: 280, margin: 2, color: { dark: '#302E29', light: '#F7F3E9' } }),
+      ]);
+      return {
+        main: { gate: 'main', label: 'Main Gate', url: mainUrl, qrDataUrl: mainQr },
+        back: { gate: 'back', label: 'Back Gate', url: backUrl, qrDataUrl: backQr },
+      };
+    }
+  },
+  getCampus: async (): Promise<CampusData> => {
+    try {
+      return await apiFetch<CampusData>('/api/campus');
+    } catch {
+      return PUBLIC_CAMPUS_FALLBACK;
+    }
+  },
   search: (q: string, category?: string) => {
     const params = new URLSearchParams();
     if (q) params.set('q', q);
@@ -37,11 +137,16 @@ export const campusApi = {
       method: 'POST',
       body: JSON.stringify({ gate, destinationRoomId, accessibleOnly }),
     }),
-  askAssistant: (question: string, gate: GateId) =>
-    apiFetch<any>('/api/assistant', {
-      method: 'POST',
-      body: JSON.stringify({ question, gate }),
-    }),
+  askAssistant: async (question: string, gate: GateId) => {
+    try {
+      return await apiFetch<any>('/api/assistant', {
+        method: 'POST',
+        body: JSON.stringify({ question, gate }),
+      });
+    } catch {
+      return localVerifiedAssistant(question);
+    }
+  },
   reportPath: (payload: { title: string; edgeLabel?: string; building?: string; reason: string; reporterName?: string }) =>
     apiFetch('/api/reports/path', { method: 'POST', body: JSON.stringify(payload) }),
   login: (identifier: string, password: string, expectedRole: 'faculty' | 'management') =>
@@ -53,11 +158,6 @@ export const campusApi = {
     apiFetch('/api/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
 };
 
-/**
- * Modular voice output function: speak(text, language)
- * Ready to connect to a secure server-side TTS endpoint (/api/tts) once API keys are configured.
- * Uses browser SpeechSynthesis as a zero-key fallback.
- */
 export async function speak(text: string, language: Lang, muted = false): Promise<void> {
   if (muted || typeof window === 'undefined') return;
   try {

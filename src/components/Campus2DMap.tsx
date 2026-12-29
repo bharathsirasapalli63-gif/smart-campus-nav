@@ -15,7 +15,7 @@ export const Campus2DMap: React.FC<Props> = ({
   const fromId = gate === 'back' ? 'back_gate' : 'auto_stand';
   const params = new URLSearchParams({ from: fromId });
   if (toPlaceId) params.set('to', toPlaceId);
-  const src = `/campus-2d/index.html?${params.toString()}`;
+  const src = `./campus-2d/index.html?${params.toString()}`;
 
   return (
     <div

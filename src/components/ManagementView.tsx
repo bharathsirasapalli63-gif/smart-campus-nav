@@ -262,7 +262,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                       <button type="button" className="btn btn-ghost btn-sm" style={{ minHeight: 28, padding: '0 8px', fontSize: 11.5 }} onClick={() => openMapView('2d')}>Expand</button>
                     </div>
                     <iframe
-                      src="/campus-2d/index.html?from=auto_stand"
+                      src="./campus-2d/index.html?from=auto_stand"
                       title="Management 2D Campus Map"
                       style={{ width: '100%', height: 320, border: 'none', display: 'block' }}
                     />
@@ -273,7 +273,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                       <button type="button" className="btn btn-ghost btn-sm" style={{ minHeight: 28, padding: '0 8px', fontSize: 11.5 }} onClick={() => openMapView('3d')}>Expand</button>
                     </div>
                     <iframe
-                      src="/campus-3d/index.html"
+                      src="./campus-3d/index.html"
                       title="Management 3D Campus Map"
                       style={{ width: '100%', height: 320, border: 'none', display: 'block' }}
                     />
@@ -343,7 +343,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                       <span className="badge badge-approved">Live</span>
                     </div>
                     <iframe
-                      src="/campus-2d/index.html?from=auto_stand"
+                      src="./campus-2d/index.html?from=auto_stand"
                       title="Management 2D Map Side-by-Side"
                       style={{ width: '100%', height: 520, border: 'none', display: 'block', background: 'var(--map-bg)' }}
                       allowFullScreen
@@ -355,7 +355,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                       <span className="badge badge-pending">Updated 3D</span>
                     </div>
                     <iframe
-                      src="/campus-3d/index.html"
+                      src="./campus-3d/index.html"
                       title="Management 3D Map Side-by-Side"
                       style={{ width: '100%', height: 520, border: 'none', display: 'block', background: 'var(--map-bg)' }}
                       allowFullScreen
@@ -367,7 +367,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
               {mapTab === '2d' && (
                 <div className="embed-map-shell" style={{ height: 'calc(100vh - 250px)', minHeight: 580 }}>
                   <iframe
-                    src="/campus-2d/index.html?from=auto_stand"
+                    src="./campus-2d/index.html?from=auto_stand"
                     title="Management Full 2D Campus Map"
                     className="embed-map-iframe"
                     allowFullScreen
@@ -378,7 +378,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
               {mapTab === '3d' && (
                 <div className="embed-map-shell" style={{ height: 'calc(100vh - 250px)', minHeight: 580 }}>
                   <iframe
-                    src="/campus-3d/index.html"
+                    src="./campus-3d/index.html"
                     title="Management Full 3D Campus Map"
                     className="embed-map-iframe"
                     allowFullScreen

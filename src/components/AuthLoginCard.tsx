@@ -29,7 +29,9 @@ export const AuthLoginCard: React.FC<Props> = ({ role, onSuccess, t }) => {
       const res = await campusApi.login(identifier, password, role);
       onSuccess(res.token, res.user);
     } catch (err: any) {
-      if (err.data?.error === 'ACCESS_DENIED_ROLE') {
+      if (err.isStatic || err.message === 'BACKEND_UNAVAILABLE') {
+        setError('Protected login & database editing require the Node.js backend (run locally on port 4000 or deploy on Render / Google Cloud).');
+      } else if (err.data?.error === 'ACCESS_DENIED_ROLE') {
         setError(t('accessDenied'));
       } else {
         setError(t('invalidCreds'));

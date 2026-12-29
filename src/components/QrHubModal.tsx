@@ -17,8 +17,8 @@ export const QrHubModal: React.FC<Props> = ({ open, onClose, activeGate, onSelec
 
   useEffect(() => {
     if (!open) return;
-    const origin = window.location.origin;
-    campusApi.getQrCodes(origin).then(setQrData).catch(() => {});
+    const base = `${window.location.origin}${window.location.pathname}`.replace(/\/index\.html$/, '').replace(/\/$/, '');
+    campusApi.getQrCodes(base).then(setQrData).catch(() => {});
   }, [open]);
 
   if (!open) return null;
