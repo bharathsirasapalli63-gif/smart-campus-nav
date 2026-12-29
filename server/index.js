@@ -31,8 +31,10 @@ app.get('/api/health', (req, res) => {
 // ---------------------------------------------------------------------------
 app.get('/api/qr', async (req, res) => {
   try {
-    const host = req.headers['x-forwarded-host'] || req.headers.host || `localhost:${PORT}`;
-    const proto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+    const rawHost = req.headers['x-forwarded-host'] || req.headers.host || `localhost:${PORT}`;
+    const rawProto = req.headers['x-forwarded-proto'] || req.protocol || 'http';
+    const host = String(rawHost).split(',')[0].trim();
+    const proto = String(rawProto).split(',')[0].trim();
     const origin = (typeof req.query.origin === 'string' && req.query.origin.startsWith('http'))
       ? req.query.origin.replace(/\/$/, '')
       : `${proto}://${host}`;

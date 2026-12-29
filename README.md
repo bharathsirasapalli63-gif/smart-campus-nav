@@ -1,5 +1,7 @@
 # 360° Smart Campus Navigation & Management System — VIIT Duvvada
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/bharathsirasapalli63-gif/smart-campus-nav)
+
 Full-stack web application for campus navigation, QR-code gate entry, multilingual guidance (English, Telugu, Hindi), verbatim 2D and 3D VIIT Duvvada campus maps, faculty dashboard, and secure management portal.
 
 ## Features
