@@ -38,17 +38,17 @@ export function seedDatabase({ force = false } = {}) {
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
     `);
     [
-      ['bldg-main', 'MB', 'VIIT Main Block', 'Wings A–F · Admin, Library & Labs', 'academic', 460, 290, 225, 165, 4, '#652B35', 'ent-mb'],
-      ['bldg-sagara', 'SB', 'Sagara Block', 'L-Shaped · AI & DS / CSE Wings SA & SB', 'academic', 540, 88, 195, 118, 5, '#2563EB', 'ent-sb'],
-      ['bldg-dharithri', 'DH', 'VIIT Darithri Block', 'G+4F · North DB / South DA Wings', 'academic', 108, 222, 110, 220, 5, '#0D9488', 'ent-dh'],
-      ['bldg-bsh', 'BS', "BS&H Department", 'Basic Sciences & Humanities Wing', 'academic', 70, 388, 92, 68, 2, '#B45309', 'ent-bsh'],
+      ['bldg-main', 'MB', 'VIIT Main Block', 'Wings A–F · Admin, Library & Labs', 'academic', 460, 290, 225, 165, 4, '#788B62', 'ent-mb'],
+      ['bldg-sagara', 'SB', 'Sagara Block', 'L-Shaped · AI & DS / CSE Wings SA & SB', 'academic', 540, 88, 195, 118, 5, '#788B62', 'ent-sb'],
+      ['bldg-dharithri', 'DH', 'VIIT Darithri Block', 'G+4F · North DB / South DA Wings', 'academic', 108, 222, 110, 220, 5, '#657B55', 'ent-dh'],
+      ['bldg-bsh', 'BS', "BS&H Department", 'Basic Sciences & Humanities Wing', 'academic', 70, 388, 92, 68, 2, '#C97957', 'ent-bsh'],
       ['bldg-mech', 'ML', 'Mechanical Labs', 'Workshops & Testing Bays', 'academic', 104, 468, 118, 72, 1, '#57534E', 'ent-ml'],
-      ['bldg-vipt', 'VP', 'VIPT / Pharmacy', 'Northwest Pharmacy Institute', 'academic', 102, 76, 130, 82, 3, '#4F46E5', 'ent-vp'],
-      ['bldg-annaporna', 'AC', 'Annaporna Canteen', 'C-Shaped Central Dining', 'amenities', 345, 228, 95, 68, 1, '#059669', 'ent-ac'],
-      ['bldg-foodbite', 'FB', 'Food Bite Canteen', 'East Wing Refreshments', 'amenities', 722, 298, 92, 66, 1, '#059669', 'ent-fb'],
-      ['bldg-parking', 'PK', 'Students Parking', 'Main Two/Four-Wheeler Lot', 'parking', 392, 518, 178, 72, 1, '#6B7280', 'ent-pk'],
-      ['bldg-sports', 'SC', 'Sports Courts', 'Basketball & Volleyball Courts', 'sports', 600, 496, 135, 82, 1, '#D97706', 'ent-sc'],
-      ['bldg-hostel', 'GH', 'Girls Hostel', 'Campus Residential Block', 'amenities', 252, 62, 92, 56, 3, '#9333EA', 'ent-gh'],
+      ['bldg-vipt', 'VP', 'VIPT / Pharmacy', 'Northwest Pharmacy Institute', 'academic', 102, 76, 130, 82, 3, '#657B55', 'ent-vp'],
+      ['bldg-annaporna', 'AC', 'Annaporna Canteen', 'C-Shaped Central Dining', 'amenities', 345, 228, 95, 68, 1, '#788B62', 'ent-ac'],
+      ['bldg-foodbite', 'FB', 'Food Bite Canteen', 'East Wing Refreshments', 'amenities', 722, 298, 92, 66, 1, '#788B62', 'ent-fb'],
+      ['bldg-parking', 'PK', 'Students Parking', 'Main Two/Four-Wheeler Lot', 'parking', 392, 518, 178, 72, 1, '#594F43', 'ent-pk'],
+      ['bldg-sports', 'SC', 'Sports Courts', 'Basketball & Volleyball Courts', 'sports', 600, 496, 135, 82, 1, '#C97957', 'ent-sc'],
+      ['bldg-hostel', 'GH', 'Girls Hostel', 'Campus Residential Block', 'amenities', 252, 62, 92, 56, 3, '#B6A58D', 'ent-gh'],
     ].forEach(b => insertBldg.run(...b));
 
     // 3. Floors

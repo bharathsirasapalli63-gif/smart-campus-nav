@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { Bot, Navigation, Phone } from 'lucide-react';
 import { Campus2DMap } from './Campus2DMap';
 import { CampusAssistant } from './CampusAssistant';
-import type { CampusData, GateId } from '../types';
+import type { CampusData, GateId, Lang } from '../types';
 
 interface Props {
   campus: CampusData;
   gate: GateId;
+  lang: Lang;
   t: (k: string, params?: Record<string, string>) => string;
 }
 
@@ -25,7 +26,7 @@ const BLDG_TO_2D_PLACE: Record<string, string> = {
   'bldg-hostel': 'park',
 };
 
-export const ParentVisitorView: React.FC<Props> = ({ campus, gate, t }) => {
+export const ParentVisitorView: React.FC<Props> = ({ campus, gate, lang, t }) => {
   const [toPlaceId, setToPlaceId] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
 
@@ -40,7 +41,7 @@ export const ParentVisitorView: React.FC<Props> = ({ campus, gate, t }) => {
   return (
     <main className="page-wrap-wide" style={{ paddingTop: 12, paddingBottom: 88 }}>
       {/* Strictly the user's uploaded 4-file 2D Campus Map */}
-      <Campus2DMap gate={gate} toPlaceId={toPlaceId} height="calc(100vh - 104px)" />
+      <Campus2DMap gate={gate} lang={lang} toPlaceId={toPlaceId} height="calc(100vh - 104px)" />
 
       {/* Official Helplines */}
       <section className="card-solid p-5 mt-4">

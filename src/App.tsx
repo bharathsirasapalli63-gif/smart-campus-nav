@@ -48,10 +48,20 @@ export function App() {
 
   const t = useMemo(() => createTranslator(lang), [lang]);
 
-  // Apply light/dark theme attribute on <html>
+  // Apply light/dark theme attribute on <html> and broadcast to embedded 2D/3D maps
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', darkMode ? 'dark' : 'light');
+    document.querySelectorAll('iframe').forEach(frame => {
+      try { frame.contentWindow?.postMessage({ type: 'CAMPUS_THEME_CHANGE', dark: darkMode }, '*'); } catch {}
+    });
   }, [darkMode]);
+
+  // Broadcast live language changes to embedded 2D/3D Voice Agents
+  useEffect(() => {
+    document.querySelectorAll('iframe').forEach(frame => {
+      try { frame.contentWindow?.postMessage({ type: 'CAMPUS_LANG_CHANGE', lang }, '*'); } catch {}
+    });
+  }, [lang]);
 
   // Smooth loader < 2s
   useEffect(() => {
@@ -162,6 +172,7 @@ export function App() {
         <ParentVisitorView
           campus={campus}
           gate={gate}
+          lang={lang}
           t={t}
         />
       )}
@@ -173,7 +184,7 @@ export function App() {
       )}
 
       {view === 'student' && (
-        <Student3DView gate={gate} t={t} />
+        <Student3DView gate={gate} lang={lang} t={t} />
       )}
 
       {view === 'faculty' && (

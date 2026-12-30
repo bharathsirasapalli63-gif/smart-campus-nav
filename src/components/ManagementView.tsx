@@ -264,6 +264,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                     <iframe
                       src="./campus-2d/index.html?from=auto_stand"
                       title="Management 2D Campus Map"
+                      allow="microphone"
                       style={{ width: '100%', height: 320, border: 'none', display: 'block' }}
                     />
                   </div>
@@ -275,6 +276,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                     <iframe
                       src="./campus-3d/index.html"
                       title="Management 3D Campus Map"
+                      allow="microphone"
                       style={{ width: '100%', height: 320, border: 'none', display: 'block' }}
                     />
                   </div>
@@ -346,6 +348,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                       src="./campus-2d/index.html?from=auto_stand"
                       title="Management 2D Map Side-by-Side"
                       style={{ width: '100%', height: 520, border: 'none', display: 'block', background: 'var(--map-bg)' }}
+                      allow="microphone"
                       allowFullScreen
                     />
                   </div>
@@ -358,6 +361,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                       src="./campus-3d/index.html"
                       title="Management 3D Map Side-by-Side"
                       style={{ width: '100%', height: 520, border: 'none', display: 'block', background: 'var(--map-bg)' }}
+                      allow="microphone"
                       allowFullScreen
                     />
                   </div>
@@ -370,6 +374,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                     src="./campus-2d/index.html?from=auto_stand"
                     title="Management Full 2D Campus Map"
                     className="embed-map-iframe"
+                    allow="microphone"
                     allowFullScreen
                   />
                 </div>
@@ -381,6 +386,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                     src="./campus-3d/index.html"
                     title="Management Full 3D Campus Map"
                     className="embed-map-iframe"
+                    allow="microphone"
                     allowFullScreen
                   />
                 </div>

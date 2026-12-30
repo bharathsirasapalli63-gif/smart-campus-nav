@@ -15,7 +15,7 @@ export const PUBLIC_CAMPUS_FALLBACK: CampusData = {
       "width": 95,
       "height": 68,
       "total_floors": 1,
-      "color_hex": "#059669",
+      "color_hex": "#788B62",
       "entrance_node_id": "ent-ac",
       "is_active": 1
     },
@@ -30,7 +30,7 @@ export const PUBLIC_CAMPUS_FALLBACK: CampusData = {
       "width": 92,
       "height": 68,
       "total_floors": 2,
-      "color_hex": "#B45309",
+      "color_hex": "#C97957",
       "entrance_node_id": "ent-bsh",
       "is_active": 1
     },
@@ -45,7 +45,7 @@ export const PUBLIC_CAMPUS_FALLBACK: CampusData = {
       "width": 110,
       "height": 220,
       "total_floors": 5,
-      "color_hex": "#0D9488",
+      "color_hex": "#657B55",
       "entrance_node_id": "ent-dh",
       "is_active": 1
     },
@@ -60,7 +60,7 @@ export const PUBLIC_CAMPUS_FALLBACK: CampusData = {
       "width": 92,
       "height": 66,
       "total_floors": 1,
-      "color_hex": "#059669",
+      "color_hex": "#788B62",
       "entrance_node_id": "ent-fb",
       "is_active": 1
     },
@@ -75,7 +75,7 @@ export const PUBLIC_CAMPUS_FALLBACK: CampusData = {
       "width": 92,
       "height": 56,
       "total_floors": 3,
-      "color_hex": "#9333EA",
+      "color_hex": "#B6A58D",
       "entrance_node_id": "ent-gh",
       "is_active": 1
     },
@@ -90,7 +90,7 @@ export const PUBLIC_CAMPUS_FALLBACK: CampusData = {
       "width": 225,
       "height": 165,
       "total_floors": 4,
-      "color_hex": "#652B35",
+      "color_hex": "#788B62",
       "entrance_node_id": "ent-mb",
       "is_active": 1
     },
@@ -120,7 +120,7 @@ export const PUBLIC_CAMPUS_FALLBACK: CampusData = {
       "width": 178,
       "height": 72,
       "total_floors": 1,
-      "color_hex": "#6B7280",
+      "color_hex": "#594F43",
       "entrance_node_id": "ent-pk",
       "is_active": 1
     },
@@ -135,7 +135,7 @@ export const PUBLIC_CAMPUS_FALLBACK: CampusData = {
       "width": 195,
       "height": 118,
       "total_floors": 5,
-      "color_hex": "#2563EB",
+      "color_hex": "#788B62",
       "entrance_node_id": "ent-sb",
       "is_active": 1
     },
@@ -150,7 +150,7 @@ export const PUBLIC_CAMPUS_FALLBACK: CampusData = {
       "width": 135,
       "height": 82,
       "total_floors": 1,
-      "color_hex": "#D97706",
+      "color_hex": "#C97957",
       "entrance_node_id": "ent-sc",
       "is_active": 1
     },
@@ -165,7 +165,7 @@ export const PUBLIC_CAMPUS_FALLBACK: CampusData = {
       "width": 130,
       "height": 82,
       "total_floors": 3,
-      "color_hex": "#4F46E5",
+      "color_hex": "#657B55",
       "entrance_node_id": "ent-vp",
       "is_active": 1
     }

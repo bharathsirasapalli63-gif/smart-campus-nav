@@ -316,6 +316,7 @@ export const FacultyView: React.FC<Props> = ({ token, user, onLogin, onLogout, s
             src="./campus-3d/index.html"
             title="VIIT Duvvada 3D Campus Map (Faculty)"
             className="embed-map-iframe"
+            allow="microphone"
             allowFullScreen
           />
         </div>
