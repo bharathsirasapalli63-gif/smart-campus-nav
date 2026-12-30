@@ -116,6 +116,11 @@
     { terms: ['క్రికెట్ నెట్స్', 'क्रिकेट नेट्स', 'cricket nets', 'nets'], target: 'Cricket Nets' },
     { terms: ['గర్ల్స్ హాస్టల్', 'హాస్టల్', 'गर्ल्स हॉस्टल', 'हॉस्टल', 'girls hostel', 'hostel'], target: 'Girls Hostel' },
     { terms: ['విజ్ఞాన్ స్కూల్', 'స్కూల్', 'विज्ञान स्कूल', 'स्कूल', 'vignan school', 'school'], target: 'Vignan School' },
+    { terms: ['స్టాఫ్ రూమ్', 'स्टाफ रूम', 'staff room', 'staffroom', 'faculty room', 'a-12', 'a12'], target: MAP_TYPE === '3d' ? 'A-12' : 'A-12 Staff' },
+    { terms: ['పురుషుల వాష్‌రూమ్', 'पुरुष शौचालय', "men's washroom", 'mens washroom', 'gents washroom', 'boys washroom', 'c-02', 'c02'], target: MAP_TYPE === '3d' ? 'C-02' : 'C-02 M-WC' },
+    { terms: ['మహిళల వాష్‌రూమ్', 'महिला शौचालय', "women's washroom", 'womens washroom', 'ladies washroom', 'girls washroom', 'c-03', 'c03'], target: MAP_TYPE === '3d' ? 'C-03' : 'C-03 W-WC' },
+    { terms: ['అడ్మినిస్ట్రేషన్ రూమ్', 'అడ్మిన్ రూమ్', 'प्रशासन कक्ष', 'administration room', 'admin room', 'c-12', 'c12'], target: MAP_TYPE === '3d' ? 'C-12' : 'C-12 Admin' },
+    { terms: ['డి వింగ్ లైబ్రరీ', 'डी विंग लाइब्रेरी', 'd wing library', 'd-wing library', 'd-22', 'd22', '2nd floor library'], target: MAP_TYPE === '3d' ? 'D-22' : 'D-22 Library' },
     { terms: ['సెమినార్ హాల్', 'सेमिनार हॉल', 'seminar hall', 'auditorium', 'akcnb'], target: MAP_TYPE === '3d' ? 'C-31' : 'Main Block' },
   ];
 

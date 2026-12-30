@@ -348,18 +348,21 @@
   const FLOOR_SHORT = ['G', '1F', '2F', '3F', '4F', '5F'];
 
   const ROOM_TYPES = {
-    lecture:    { label: 'Classroom',         color: '#788B62' },
-    comp_lab:   { label: 'Computer / COE Lab',color: '#657B55' },
-    maker_lab:  { label: 'Engg. / Maker Lab', color: '#8F9B7B' },
-    library:    { label: 'Library',           color: '#C97957' },
-    auditorium: { label: 'Seminar / Hall',    color: '#D9B58B' },
-    boardroom:  { label: 'Admin / Dept Office', color: '#594F43' },
+    lecture:        { label: 'Classroom',           color: '#788B62' },
+    comp_lab:       { label: 'Computer / COE Lab',  color: '#657B55' },
+    maker_lab:      { label: 'Engg. / Maker Lab',   color: '#8F9B7B' },
+    library:        { label: 'Library',             color: '#C97957' },
+    auditorium:     { label: 'Seminar / Hall',      color: '#D9B58B' },
+    boardroom:      { label: 'Admin / Dept Office', color: '#594F43' },
+    staffroom:      { label: 'Staff Room',          color: '#7C6A52' },
+    washroom_men:   { label: "Men's Washroom",      color: '#6E8570' },
+    washroom_women: { label: "Women's Washroom",    color: '#C4846B' },
   };
 
   // All real POIs & blocks observed directly on Google Maps Satellite + Default Map!
   const BLOCKS = [
     { id: 'main_block', name: 'VIIT Main Block (Wings A–F)', short: 'Main Block', cat: 'academic', node: 'n_mb_sw', pin: [24, 28, 28], hasFloorplan: true, verified: true,
-      desc: 'Iconic star/radial rotunda block with rooftop solar panel arrays and 6 wings (A–F) — 6 classrooms per wing per floor: G + 4F on Wings A, C, D, E, F and G + 5F on Wing B (NW). Wing A (Admin/A-03/A-22), Wing B (5th Floor added), Wing C (Vignan Dhara Library & AKCNB Hall), Wing D (Mechanical Dept), Wing E (CSE Dept & AICTE IDEA Lab E-02), and Wing F (Center-East). Searching "Mechanical Dept" or "CSE" routes directly to Wings D and E inside Main Block.' },
+      desc: 'Iconic star/radial rotunda block with rooftop solar panel arrays and 6 wings (A–F) — G + 4F on Wings A, C, D, E, F and G + 5F on Wing B (NW). Includes Wing A Staff Room (A-12, 1F), Wing C Men\'s Washroom (C-02, G), Women\'s Washroom (C-03, G), Administration Room (C-12, 1F), Vignan Dhara Library (C-20, 2F) & AKCNB Hall (C-31, 3F), Wing D Mechanical Dept (D-01) & D-Wing Library (D-22, 2F), and Wing E CSE Dept & AICTE IDEA Lab (E-02).' },
     { id: 'new_block', name: 'Sagara Block (L-Shaped)', short: 'Sagara Block', cat: 'academic', node: 'n_nb_door', pin: [46, 28, -86], hasFloorplan: true, verified: true,
       desc: 'Large multi-story L-shaped academic block (Sagara Block) directly north of the Main Block and immediately east of the Play Ground. Main entry is from the SA side.' },
     { id: 'dharithri', name: 'VIIT Darithri Block', short: 'Dharithri Block', cat: 'academic', node: 'n_dh_door', pin: [-110, 25, 0], hasFloorplan: true, verified: true,
@@ -412,20 +415,25 @@
     { id: 'mb_a03', code: 'A-03', name: 'Adv. Metal Forming & Acoustics Lab', block: 'main_block', wing: 'A', floor: 0, type: 'maker_lab', rect: MB_WING_RECT('A', 2), side: 'S', capacity: 40, dept: 'Mechanical Engg.', verified: true, desc: 'Documented Room A-03 in Main Block. Advanced Metal Forming Lab and Vibration & Acoustics Lab.' },
     { id: 'mb_b01', code: 'B-01', name: 'EEE Machines & Drives Lab', block: 'main_block', wing: 'B', floor: 0, type: 'maker_lab', rect: MB_WING_RECT('B', 0), side: 'S', capacity: 38, dept: 'EEE', verified: false, desc: 'Schematic ground-floor slot in NW B-Wing facing the Main Ground.' },
     { id: 'mb_c01', code: 'C-01', name: 'Central Rotunda Lobby & Exam Cell', block: 'main_block', wing: 'C', floor: 0, type: 'boardroom', rect: MB_WING_RECT('C', 0), side: 'S', capacity: 20, dept: 'Autonomous / Lobby', verified: false, desc: 'Central spine connecting all 6 wings (A–F) around the lobby.' },
+    { id: 'mb_c02', code: 'C-02', name: "Men's Washroom", block: 'main_block', wing: 'C', floor: 0, type: 'washroom_men', rect: MB_WING_RECT('C', 1), side: 'S', capacity: 12, dept: 'Facilities / Restroom', verified: true, desc: "Main Block C-Wing Ground Floor Men's Washroom (replaced classroom C-02)." },
+    { id: 'mb_c03', code: 'C-03', name: "Women's Washroom", block: 'main_block', wing: 'C', floor: 0, type: 'washroom_women', rect: MB_WING_RECT('C', 2), side: 'S', capacity: 12, dept: 'Facilities / Restroom', verified: true, desc: "Main Block C-Wing Ground Floor Women's Washroom (replaced classroom C-03)." },
     { id: 'mb_d01', code: 'D-01', name: 'Mechanical Dept Office & CAD', block: 'main_block', wing: 'D', floor: 0, type: 'boardroom', rect: MB_WING_RECT('D', 0), side: 'S', capacity: 18, dept: 'Mechanical Dept', verified: true, desc: 'NE D-Wing labeled "Vignan Mechanical Department" on Google Maps.' },
     { id: 'mb_e02', code: 'E-02', name: 'AICTE IDEA Lab (VIIT)', block: 'main_block', wing: 'E', floor: 0, type: 'maker_lab', rect: MB_WING_RECT('E', 1), side: 'S', capacity: 48, dept: 'Innovation / COE', verified: true, desc: 'Documented Room E-02 in Main Block SE wing — prototyping, 3D printing, CNC & IoT hub.' },
 
     // 1st Floor (1)
     { id: 'mb_a11', code: 'A-11', name: 'ECE-A Classroom (2nd Yr)', block: 'main_block', wing: 'A', floor: 1, type: 'lecture', rect: MB_WING_RECT('A', 0), side: 'S', capacity: 66, dept: 'ECE', verified: false, desc: 'SW A-Wing 1st floor lecture hall (schematic room placement).' },
+    { id: 'mb_a12', code: 'A-12', name: 'Faculty Staff Room', block: 'main_block', wing: 'A', floor: 1, type: 'staffroom', rect: MB_WING_RECT('A', 1), side: 'S', capacity: 24, dept: 'Faculty Staffroom', verified: true, desc: 'Main Block A-Wing 1st Floor Faculty Staff Room (replaced classroom A-12).' },
     { id: 'mb_b11', code: 'B-11', name: 'ECE-B Classroom (2nd Yr)', block: 'main_block', wing: 'B', floor: 1, type: 'lecture', rect: MB_WING_RECT('B', 0), side: 'S', capacity: 66, dept: 'ECE', verified: false, desc: 'NW B-Wing 1st floor smart classroom overlooking the Main Ground.' },
     { id: 'mb_c11', code: 'C-11', name: 'Main Block Placement Cell', block: 'main_block', wing: 'C', floor: 1, type: 'boardroom', rect: MB_WING_RECT('C', 0), side: 'S', capacity: 28, dept: 'Training & Placement', verified: false, desc: 'Central hub office for CRT & recruiter interviews (schematic slot).' },
+    { id: 'mb_c12', code: 'C-12', name: 'Administration Room', block: 'main_block', wing: 'C', floor: 1, type: 'boardroom', rect: MB_WING_RECT('C', 1), side: 'S', capacity: 24, dept: 'Administration', verified: true, desc: 'Main Block C-Wing 1st Floor Administration Room — academic records, admissions & office counter.' },
     { id: 'mb_d11', code: 'D-11', name: 'ME Classroom (3rd Yr)', block: 'main_block', wing: 'D', floor: 1, type: 'lecture', rect: MB_WING_RECT('D', 0), side: 'S', capacity: 60, dept: 'Mechanical', verified: false, desc: 'NE D-Wing Mechanical classroom (schematic slot).' },
     { id: 'mb_e11', code: 'E-11', name: 'CSE-A Classroom (2nd Yr)', block: 'main_block', wing: 'E', floor: 1, type: 'lecture', rect: MB_WING_RECT('E', 0), side: 'S', capacity: 66, dept: 'CSE', verified: false, desc: 'SE E-Wing CSE department classroom (schematic slot).' },
 
-    // 2nd Floor (2) — A-22 & Vignan Dhara Central Library!
+    // 2nd Floor (2) — A-22, Vignan Dhara Central Library & D-Wing Library!
     { id: 'mb_a22', code: 'A-22', name: 'Dassault 3D Experience COE', block: 'main_block', wing: 'A', floor: 2, type: 'comp_lab', rect: MB_WING_RECT('A', 1), side: 'S', capacity: 60, dept: 'COE / Mech & CSE', verified: true, desc: 'Documented Room A-22 in Main Block. Specialized Dassault Systems 3D Experience Center of Excellence.' },
     { id: 'mb_lib', code: 'C-20', name: 'Vignan Dhara Central Library', block: 'main_block', wing: 'C', floor: 2, type: 'library', rect: MB_WING_RECT('C', 0), side: 'S', capacity: 180, dept: 'Central Library', verified: true, desc: 'Documented Main Block 2nd-floor central library with reading halls, AV room, and ~60-system digital section.' },
     { id: 'mb_d21', code: 'D-21', name: 'CAD / CAM Simulation Lab', block: 'main_block', wing: 'D', floor: 2, type: 'comp_lab', rect: MB_WING_RECT('D', 0), side: 'S', capacity: 60, dept: 'Mechanical', verified: false, desc: 'NE D-Wing CAD/FEA workstation lab (schematic slot).' },
+    { id: 'mb_d22', code: 'D-22', name: 'Library (D-Wing, 2nd Floor)', block: 'main_block', wing: 'D', floor: 2, type: 'library', rect: MB_WING_RECT('D', 1), side: 'S', capacity: 120, dept: 'Library / Reading Hall', verified: true, desc: 'Main Block D-Wing 2nd Floor Library — bookshelves, quiet reading tables & department reference section.' },
     { id: 'mb_e21', code: 'E-21', name: 'CSE Coding & DBMS Lab', block: 'main_block', wing: 'E', floor: 2, type: 'comp_lab', rect: MB_WING_RECT('E', 0), side: 'S', capacity: 66, dept: 'CSE', verified: false, desc: 'SE E-Wing high-density computer programming lab (schematic slot).' },
 
     // 3rd Floor (3)
@@ -1243,7 +1251,7 @@
       ROOMS.filter(r => r.block === blockId && r.floor === fl).forEach(rm => {
         const isSel = (rm.id === activeRoomId || (endRoom && rm.id === endRoom.id));
         const tc = ROOM_TYPES[rm.type].color;
-        const fc = isSel ? '#E8DCC5' : (rm.type === 'library' ? '#F7F3E9' : rm.type === 'auditorium' ? '#fce7f3' : '#FFFFFF');
+        const fc = isSel ? '#E8DCC5' : (rm.type === 'library' ? '#F7F3E9' : rm.type === 'auditorium' ? '#E8DCC5' : rm.type === 'washroom_men' ? '#E5ECDD' : rm.type === 'washroom_women' ? '#F1DFD6' : rm.type === 'staffroom' ? '#EFE8D8' : '#FFFFFF');
         const wc = isSel ? '#D9B58B' : tc;
         const wt = 0.5, wh = isSel ? wallH + 0.8 : wallH * 0.78;
 
@@ -1273,6 +1281,21 @@
                 const fp = mbWingPt(w, uMid, 0, dv);
                 pushRotBox(faces, fp[0], fp[2], 6.2, 1.1, yBase + 0.2, yBase + 2.6, a, '#594F43', '#C97957', 'rm:' + rm.id);
               });
+            } else if (rm.type === 'staffroom') {
+              [-1.4, 3.6].forEach(dv => {
+                [-1.8, 1.8].forEach(du => {
+                  const fp = mbWingPt(w, uMid + du, 0, dv);
+                  pushRotBox(faces, fp[0], fp[2], 2.8, 2.0, yBase + 0.2, yBase + 1.3, a, '#7C6A52', '#D9B58B', 'rm:' + rm.id);
+                });
+              });
+            } else if (rm.type === 'washroom_men' || rm.type === 'washroom_women') {
+              const stallCol = rm.type === 'washroom_men' ? '#6E8570' : '#C4846B';
+              [-2.2, 0.2, 2.6].forEach(du => {
+                const sp = mbWingPt(w, uMid + du, 0, 5.2);
+                pushRotBox(faces, sp[0], sp[2], 1.8, 2.2, yBase + 0.2, yBase + 2.2, a, stallCol, '#FFFFFF', 'rm:' + rm.id);
+              });
+              const sink = mbWingPt(w, uMid, 0, -0.5);
+              pushRotBox(faces, sink[0], sink[2], 5.6, 1.2, yBase + 0.2, yBase + 1.3, a, '#D8D0C1', '#FFFFFF', 'rm:' + rm.id);
             } else if (rm.type === 'auditorium') {
               const st = mbWingPt(w, uMid, 0, -0.6);
               pushRotBox(faces, st[0], st[2], 6.2, 2.0, yBase + 0.2, yBase + 1.4, a, '#B16445', '#C97957', 'rm:' + rm.id);
@@ -1488,7 +1511,7 @@
   function buildClassroomInterior(room, camYaw, pal) {
     const faces = makeFaceList();
     const W = 18, D = 14, H = 10, T = 0.7;
-    const floorCol = room.type === 'maker_lab' ? '#8C8273' : room.type === 'library' ? '#d4a373' : room.type === 'auditorium' ? '#594F43' : '#e7e2d5';
+    const floorCol = room.type === 'maker_lab' ? '#8C8273' : room.type === 'library' ? '#d4a373' : room.type === 'auditorium' ? '#594F43' : room.type === 'washroom_men' ? '#DDE4DB' : room.type === 'washroom_women' ? '#ECE0D9' : room.type === 'staffroom' ? '#E8DCC5' : '#e7e2d5';
     pushBox(faces, -W - T, W + T, -1.2, 0, -D - T, D + T, '#594F43', floorCol);
 
     const ex = Math.sin(camYaw), ez = Math.cos(camYaw);
@@ -1558,6 +1581,33 @@
         pushBox(faces, -15.5, -2.5, ry, ry + 1.6, rz - 0.5, rz + 0.9, '#D9B58B', '#D9B58B');
         pushBox(faces, 2.5, 15.5, ry, ry + 1.6, rz - 0.5, rz + 0.9, '#D9B58B', '#D9B58B');
       }
+    } else if (room.type === 'staffroom') {
+      // Filing cabinets & noticeboard along north wall
+      pushBox(faces, -14, -8, 0, 6.2, -D + 0.2, -D + 2.4, '#594F43', '#7C6A52');
+      pushBox(faces, -4, 8, 3.2, 7.2, -D + 0.1, -D + 0.5, '#788B62', '#A8C99A');
+      pushBox(faces, 10, 15, 0, 6.2, -D + 0.2, -D + 2.4, '#594F43', '#7C6A52');
+      // 6 faculty desk workstations + chairs
+      [-10, 0, 10].forEach(dx => [-3.5, 4.8].forEach(dz => {
+        pushBox(faces, dx - 3.6, dx + 3.6, 0, 2.4, dz - 1.6, dz + 1.6, '#7C6A52', '#D9B58B');
+        pushBox(faces, dx - 1.2, dx + 1.2, 0, 1.5, dz + 2.0, dz + 3.4, '#414B38', '#657B55');
+        pushBox(faces, dx - 3.6, dx + 3.6, 2.4, 3.5, dz - 1.6, dz - 1.35, '#A8C99A', '#E5ECDD');
+      }));
+    } else if (room.type === 'washroom_men' || room.type === 'washroom_women') {
+      const stallCol = room.type === 'washroom_men' ? '#6E8570' : '#C4846B';
+      // 4 partitioned restroom stalls along north wall
+      [-13.5, -6.5, 0.5, 7.5].forEach(sx => {
+        pushBox(faces, sx, sx + 0.5, 0, 6.8, -D + 0.2, -4.5, stallCol, stallCol);
+        pushBox(faces, sx + 0.5, sx + 5.8, 0.8, 6.4, -4.8, -4.3, stallCol, '#FFFFFF');
+        // Ceramic fixture inside stall
+        pushBox(faces, sx + 2.2, sx + 4.2, 0, 1.6, -12.4, -10.2, '#D8D0C1', '#FFFFFF');
+      });
+      pushBox(faces, 13.5, 14.0, 0, 6.8, -D + 0.2, -4.5, stallCol, stallCol);
+      // Vanity sink counter + mirror along east wall
+      pushBox(faces, 12.2, W - 0.2, 0, 2.7, -1, 10.5, '#B6A58D', '#FFFFFF');
+      [-0.2 + 1.5, 4.2, 7.6].forEach(sz => {
+        pushBox(faces, 13.2, 16.0, 2.7, 3.1, sz - 1.1, sz + 1.1, '#D8D0C1', '#E5ECDD');
+      });
+      pushBox(faces, W - 0.6, W - 0.1, 3.6, 7.4, -0.5, 10.0, '#D2C9B8', '#E5ECDD');
     } else {
       pushBox(faces, -10.5, 10.5, 0, 2.4, -3.6, 3.6, '#594F43', '#C97957');
       [-7.5, -2.5, 2.5, 7.5].forEach(cx => {
@@ -1836,7 +1886,7 @@
       }
     }
     if (showLabels) {
-      [{ t: rm.type === 'auditorium' ? 'Stage & Screen' : 'Front / Board', x: 0, y: 8.6, z: -12.5, c: '#788B62' }, { t: `Door · ${rm.code}`, x: -8, y: 5.2, z: 13.8, c: '#657B55' }]
+      [{ t: rm.type === 'auditorium' ? 'Stage & Screen' : rm.type === 'washroom_men' ? "Men's Stalls & Sinks" : rm.type === 'washroom_women' ? "Women's Stalls & Sinks" : rm.type === 'staffroom' ? 'Faculty Desks & Noticeboard' : rm.type === 'library' ? 'Bookshelves & Reading Zone' : 'Front / Board', x: 0, y: 8.6, z: -12.5, c: '#788B62' }, { t: `Door · ${rm.code}`, x: -8, y: 5.2, z: 13.8, c: '#657B55' }]
         .forEach(p => { const pr = projectPoint(p.x, p.y, p.z, b); if (pr) drawLabelPill(pr.x, pr.y, p.t, p.c, pal); });
     }
   }
@@ -2183,15 +2233,15 @@
   document.getElementById('btnTogglePanel').addEventListener('click', () => { document.getElementById('sidebarPanel').classList.toggle('hidden'); setTimeout(resizeCanvas, 50); });
 
   document.getElementById('quickRoutes').innerHTML = [
+    ['blk:auto_stand', 'rm:mb_a12', 'Main Gate → Staff (A-12)'],
+    ['blk:auto_stand', 'rm:mb_c02', "Main Gate → Men's WC (C-02)"],
+    ['blk:auto_stand', 'rm:mb_c03', "Main Gate → Women's WC (C-03)"],
+    ['blk:auto_stand', 'rm:mb_c12', 'Main Gate → Admin (C-12)'],
+    ['blk:auto_stand', 'rm:mb_d22', 'Main Gate → D-Wing Lib (D-22)'],
     ['blk:auto_stand', 'rm:mb_a22', 'Main Gate → A-22'],
     ['blk:back_gate', 'rm:nb_11', 'Back Gate → SA-11'],
-    ['blk:auto_stand', 'rm:nb_11', 'Main Gate → Sagara'],
     ['blk:canteen', 'rm:mb_e02', 'Annaporna → IDEA E-02'],
-    ['blk:dharithri', 'rm:mb_lib', 'Darithri → Library'],
-    ['blk:auto_stand', 'rm:dh_expl', 'Main Gate → DB-01'],
-    ['blk:auto_stand', 'blk:mech_labs', 'Main Gate → Mech Labs'],
-    ['blk:food_bite', 'rm:mb_d01', 'Food Bite → Mech'],
-    ['rm:mb_a03', 'rm:nb_22', 'A-03 → SB-22'],
+    ['blk:dharithri', 'rm:mb_lib', 'Darithri → Library (C-20)'],
   ].map(([a, b, lbl]) => `<button data-qa="${a}" data-qb="${b}" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-xs cursor-pointer">${lbl}</button>`).join('');
   document.querySelectorAll('[data-qa]').forEach(b => b.addEventListener('click', () => { routeFromVal = b.dataset.qa; routeToVal = b.dataset.qb; showDirectPath(false); }));
 

@@ -325,6 +325,11 @@ app.post('/api/assistant', (req, res) => {
 
   // Exact keyword mapping to verified records
   const keywordRules = [
+    { keys: ['staff room', 'staffroom', 'faculty room', 'a-12'], match: r => r.room_code === 'A-12' },
+    { keys: ["men's washroom", 'mens washroom', 'gents washroom', 'boys washroom', 'c-02'], match: r => r.room_code === 'C-02' },
+    { keys: ["women's washroom", 'womens washroom', 'ladies washroom', 'girls washroom', 'c-03'], match: r => r.room_code === 'C-03' },
+    { keys: ['administration room', 'admin room', 'c wing 1st', 'c-wing 1st', 'c-12'], match: r => r.room_code === 'C-12' },
+    { keys: ['d-wing library', 'd wing library', '2nd floor library', 'd-22'], match: r => r.room_code === 'D-22' },
     { keys: ['principal'], match: r => r.room_code === 'A-01' },
     { keys: ['admin', 'admission', 'office'], match: r => r.room_code === 'A-01' },
     { keys: ['exam', 'hall ticket', 'controller'], match: r => r.room_code === 'C-01' },

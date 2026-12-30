@@ -16,9 +16,44 @@ export function ensureSectionsSeeded() {
   return true;
 }
 
+export function ensureMainBlockUpdates() {
+  initSchema();
+  const hasBldg = db.prepare('SELECT id FROM buildings WHERE id = ?').get('bldg-main');
+  if (!hasBldg) return false;
+  const specs = [
+    ['rm-mb-c02', 'bldg-main', 'fl-mb-0', 'C-02', "Men's Washroom", 'washroom', null, "Main Block C-Wing Ground Floor Men's Washroom (replaced classroom C-02).", 12, 548, 304, 52, 32, 'ahead', 1, 'washroom', 0],
+    ['rm-mb-c03', 'bldg-main', 'fl-mb-0', 'C-03', "Women's Washroom", 'washroom', null, "Main Block C-Wing Ground Floor Women's Washroom (replaced classroom C-03).", 12, 548, 398, 52, 32, 'ahead', 1, 'washroom', 0],
+    ['rm-mb-a12', 'bldg-main', 'fl-mb-1', 'A-12', 'Faculty Staff Room', 'staffroom', null, 'Main Block A-Wing 1st Floor Faculty Staff Room (replaced classroom A-12).', 24, 474, 356, 68, 38, 'left', 1, 'staffroom', 1],
+    ['rm-mb-c12', 'bldg-main', 'fl-mb-1', 'C-12', 'Administration Room', 'office', 'dept-adm', 'Main Block C-Wing 1st Floor Administration Room — records, admissions & office counter.', 24, 548, 304, 68, 38, 'ahead', 1, 'admin', 1],
+    ['rm-mb-d22', 'bldg-main', 'fl-mb-2', 'D-22', 'Library (D-Wing, 2nd Floor)', 'library', null, 'Main Block D-Wing 2nd Floor Library — bookshelves, quiet reading tables & department reference section.', 120, 608, 304, 72, 40, 'right', 1, 'library', 2],
+  ];
+  const insertNode = db.prepare(`INSERT OR IGNORE INTO nav_nodes (id, building_id, floor_id, label, node_type, x, y, z) VALUES (?, ?, ?, ?, 'room', ?, ?, ?)`);
+  const insertRoom = db.prepare(`
+    INSERT OR IGNORE INTO rooms (id, building_id, floor_id, room_code, name, room_type, department_id, description, capacity, x, y, width, height, side_hint, node_id, is_quick_destination, quick_category)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  const insertEdge = db.prepare(`INSERT OR IGNORE INTO nav_edges (id, from_node_id, to_node_id, path_type, label, distance, accessible, status, direction_hint) VALUES (?, ?, ?, 'corridor', ?, 12, 1, 'available', ?)`);
+
+  let added = 0;
+  for (const [id, bId, fId, code, name, type, deptId, desc, cap, x, y, w, h, side, isQuick, qCat, flNum] of specs) {
+    if (db.prepare('SELECT id FROM rooms WHERE id = ?').get(id)) continue;
+    const nodeId = `nd-${code.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+    insertNode.run(nodeId, bId, fId, `${code} — ${name}`, x + w / 2, y + h / 2, flNum);
+    insertRoom.run(id, bId, fId, code, name, type, deptId, desc, cap, x, y, w, h, side, nodeId, isQuick, qCat);
+    const hubId = `hub-mb-${flNum}`;
+    if (db.prepare('SELECT id FROM nav_nodes WHERE id = ?').get(hubId)) {
+      insertEdge.run(`e-upd-${code.toLowerCase()}-a`, hubId, nodeId, `Corridor to ${code}`, side);
+      insertEdge.run(`e-upd-${code.toLowerCase()}-b`, nodeId, hubId, `Corridor to ${code}`, null);
+    }
+    added++;
+  }
+  return added > 0;
+}
+
 export function seedDatabase({ force = false } = {}) {
   initSchema();
   ensureSectionsSeeded();
+  ensureMainBlockUpdates();
   const count = db.prepare('SELECT COUNT(*) as c FROM buildings').get().c;
   if (count > 0 && !force) {
     return false;
@@ -257,15 +292,20 @@ export function seedDatabase({ force = false } = {}) {
       ['rm-mb-sec', 'bldg-main', 'fl-mb-0', 'A-02', 'Security & Reception Desk', 'office', 'dept-adm', 'Main Block entrance help desk, visitor passes & 24/7 security office.', 12, 554, 404, 62, 36, 'right', 1, 'admin'],
       ['rm-mb-a03', 'bldg-main', 'fl-mb-0', 'A-03', 'Adv. Metal Forming & Acoustics Lab', 'lab', 'dept-me', 'Documented Room A-03 in Main Block — Advanced Metal Forming & Acoustics Lab.', 40, 474, 304, 68, 34, 'left', 0, 'classroom'],
       ['rm-mb-c01', 'bldg-main', 'fl-mb-0', 'C-01', 'Central Rotunda Lobby & Exam Cell', 'exam', 'dept-adm', 'Central spine connecting Wings A–F — Autonomous Examination Section.', 20, 548, 354, 68, 36, 'ahead', 1, 'exam'],
+      ['rm-mb-c02', 'bldg-main', 'fl-mb-0', 'C-02', "Men's Washroom", 'washroom', null, "Main Block C-Wing Ground Floor Men's Washroom (replaced classroom C-02).", 12, 548, 304, 52, 32, 'ahead', 1, 'washroom'],
+      ['rm-mb-c03', 'bldg-main', 'fl-mb-0', 'C-03', "Women's Washroom", 'washroom', null, "Main Block C-Wing Ground Floor Women's Washroom (replaced classroom C-03).", 12, 548, 398, 52, 32, 'ahead', 1, 'washroom'],
       ['rm-mb-d01', 'bldg-main', 'fl-mb-0', 'D-01', 'Mechanical HOD & Dept Office', 'hod', 'dept-me', 'NE D-Wing — Vignan Mechanical Department office & CAD center.', 18, 608, 304, 66, 34, 'right', 1, 'hod'],
       ['rm-mb-e02', 'bldg-main', 'fl-mb-0', 'E-02', 'AICTE IDEA Lab (VIIT)', 'lab', 'dept-cse', 'Documented Room E-02 — prototyping, 3D printing, CNC & IoT hub.', 48, 618, 404, 58, 36, 'right', 1, 'classroom'],
       ['rm-mb-gw', 'bldg-main', 'fl-mb-0', 'MB-GW', 'Main Block Washrooms', 'washroom', null, 'Accessible ground-floor restrooms beside central lobby.', 8, 550, 304, 52, 32, 'ahead', 1, 'washroom'],
       ['rm-mb-a11', 'bldg-main', 'fl-mb-1', 'A-11', 'ECE-A Classroom (2nd Yr)', 'classroom', 'dept-ece', 'SW A-Wing 1st floor lecture hall.', 66, 474, 404, 68, 38, 'left', 0, 'classroom'],
+      ['rm-mb-a12', 'bldg-main', 'fl-mb-1', 'A-12', 'Faculty Staff Room', 'staffroom', null, 'Main Block A-Wing 1st Floor Faculty Staff Room (replaced classroom A-12).', 24, 474, 356, 68, 38, 'left', 1, 'staffroom'],
       ['rm-mb-c11', 'bldg-main', 'fl-mb-1', 'C-11', 'Placement & Training Cell', 'office', 'dept-adm', 'Central hub office for CRT & recruiter interviews.', 28, 548, 354, 68, 38, 'ahead', 1, 'admin'],
+      ['rm-mb-c12', 'bldg-main', 'fl-mb-1', 'C-12', 'Administration Room', 'office', 'dept-adm', 'Main Block C-Wing 1st Floor Administration Room — records, admissions & office counter.', 24, 548, 304, 68, 38, 'ahead', 1, 'admin'],
       ['rm-mb-e11', 'bldg-main', 'fl-mb-1', 'E-11', 'CSE HOD Office & Staffroom', 'hod', 'dept-cse', 'Head of Department — CSE & faculty cabin (Dr. Ananya Rao).', 14, 608, 404, 68, 38, 'right', 1, 'staffroom'],
       ['rm-mb-d11', 'bldg-main', 'fl-mb-1', 'D-11', 'ME Classroom (3rd Yr)', 'classroom', 'dept-me', 'NE D-Wing Mechanical Engineering classroom.', 60, 608, 304, 68, 38, 'right', 0, 'classroom'],
       ['rm-mb-a22', 'bldg-main', 'fl-mb-2', 'A-22', 'Dassault 3D Experience COE', 'lab', 'dept-me', 'Documented Room A-22 — Dassault Systems 3D Experience Center of Excellence.', 60, 474, 404, 72, 38, 'left', 1, 'classroom'],
       ['rm-mb-lib', 'bldg-main', 'fl-mb-2', 'C-20', 'Vignan Dhara Central Library', 'library', null, 'Documented Main Block 2nd-floor central library with reading halls & digital section.', 180, 542, 304, 80, 44, 'ahead', 1, 'library'],
+      ['rm-mb-d22', 'bldg-main', 'fl-mb-2', 'D-22', 'Library (D-Wing, 2nd Floor)', 'library', null, 'Main Block D-Wing 2nd Floor Library — bookshelves, quiet reading tables & department reference section.', 120, 608, 304, 72, 40, 'right', 1, 'library'],
       ['rm-mb-e21', 'bldg-main', 'fl-mb-2', 'E-21', 'CSE Coding & DBMS Lab', 'lab', 'dept-cse', 'SE E-Wing high-density computer programming lab.', 66, 608, 404, 68, 38, 'right', 0, 'classroom'],
       ['rm-mb-a31', 'bldg-main', 'fl-mb-3', 'A-31', 'ECE / EEE Seminar Room', 'seminar', 'dept-ece', 'A-Wing 3rd floor seminar room.', 120, 474, 404, 72, 38, 'left', 0, 'seminar'],
       ['rm-mb-c31', 'bldg-main', 'fl-mb-3', 'C-31', 'AKCNB / Central Seminar Hall', 'seminar', null, 'Multi-purpose institutional auditorium for symposiums & committee reviews.', 220, 544, 304, 84, 44, 'ahead', 1, 'seminar'],
