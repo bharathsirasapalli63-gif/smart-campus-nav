@@ -801,12 +801,43 @@
   }
 
   function setupCombo(input, dropdown, onSelect) {
+    const isDest = input === toInput;
+    function getSectionHits(q) {
+      if (!isDest || !q.trim() || typeof window.matchCampusSection !== "function") return [];
+      return window.matchCampusSection(q).slice(0, 5);
+    }
+    function selectSection(sec) {
+      if (!state.fromId) setFrom("auto_stand");
+      const placeId = sec.map2d_place_id && placeById[sec.map2d_place_id] ? sec.map2d_place_id : "main_block";
+      setTo(placeId);
+      toInput.value = `${sec.section_label} → Room ${sec.room_code} (${sec.building_name})`;
+      dropdown.classList.remove("open");
+      if (state.fromId) computeAndDisplayRoute();
+      if (typeof showToast === "function") {
+        showToast(`${sec.section_label} → Room ${sec.room_code} · ${sec.building_name}, ${sec.floor_label}`);
+      }
+      try {
+        window.dispatchEvent(new CustomEvent("viit-section-selected", { detail: sec }));
+      } catch (_) {}
+    }
     function openList() {
+      const secHits = getSectionHits(input.value);
       const list = matchPlaces(input.value);
       dropdown.innerHTML = "";
-      if (!list.length) {
+      if (!secHits.length && !list.length) {
         dropdown.innerHTML = `<div class="dd-item"><span style="color:var(--muted)">No matching location</span></div>`;
       } else {
+        secHits.forEach((sec) => {
+          const item = document.createElement("div");
+          item.className = "dd-item";
+          item.setAttribute("role", "option");
+          item.innerHTML = `<span><strong>${sec.section_label}</strong> → Room <strong style="color:#C97957">${sec.room_code}</strong></span><small>${sec.building_name} · ${sec.floor_label}</small>`;
+          item.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            selectSection(sec);
+          });
+          dropdown.appendChild(item);
+        });
         list.slice(0, 12).forEach((p) => {
           const item = document.createElement("div");
           item.className = "dd-item";
@@ -827,6 +858,11 @@
     input.addEventListener("blur", () => setTimeout(() => dropdown.classList.remove("open"), 150));
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
+        const secHits = getSectionHits(input.value);
+        if (secHits.length) {
+          selectSection(secHits[0]);
+          return;
+        }
         const list = matchPlaces(input.value);
         if (list.length) {
           onSelect(list[0].id);

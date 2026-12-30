@@ -188,6 +188,20 @@ export function initSchema() {
       details_json TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS sections (
+      id TEXT PRIMARY KEY,
+      department_code TEXT NOT NULL,
+      section_number TEXT NOT NULL,
+      section_label TEXT NOT NULL,
+      year_label TEXT,
+      room_code TEXT NOT NULL,
+      building_name TEXT NOT NULL,
+      floor_label TEXT NOT NULL,
+      map2d_place_id TEXT NOT NULL,
+      map3d_target TEXT NOT NULL,
+      aliases TEXT
+    );
   `);
 }
 

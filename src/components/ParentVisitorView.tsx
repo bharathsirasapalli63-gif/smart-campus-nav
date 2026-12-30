@@ -38,6 +38,11 @@ export const ParentVisitorView: React.FC<Props> = ({ campus, gate, lang, t }) =>
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const navigateToPlaceId = (placeId: string) => {
+    setToPlaceId(placeId);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <main className="page-wrap-wide" style={{ paddingTop: 12, paddingBottom: 88 }}>
       {/* Strictly the user's uploaded 4-file 2D Campus Map */}
@@ -97,7 +102,14 @@ export const ParentVisitorView: React.FC<Props> = ({ campus, gate, lang, t }) =>
         <Bot size={20} />
         <span>{t('aiFabLabel')}</span>
       </button>
-      <CampusAssistant open={aiOpen} onClose={() => setAiOpen(false)} gate={gate} onNavigateToRoom={navigateToRoom} t={t} />
+      <CampusAssistant
+        open={aiOpen}
+        onClose={() => setAiOpen(false)}
+        gate={gate}
+        onNavigateToRoom={navigateToRoom}
+        onNavigateToPlaceId={navigateToPlaceId}
+        t={t}
+      />
     </main>
   );
 };

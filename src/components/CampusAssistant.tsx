@@ -8,7 +8,7 @@ interface Message {
   role: 'user' | 'assistant';
   text?: string;
   verified?: boolean;
-  matchType?: 'room' | 'faculty';
+  matchType?: 'room' | 'faculty' | 'section';
   entity?: any;
   distanceMeters?: number | null;
   estimatedMinutes?: number | null;
@@ -20,10 +20,11 @@ interface Props {
   onClose: () => void;
   gate: GateId;
   onNavigateToRoom: (roomId: string) => void;
+  onNavigateToPlaceId?: (placeId: string, label?: string) => void;
   t: (k: string) => string;
 }
 
-export const CampusAssistant: React.FC<Props> = ({ open, onClose, gate, onNavigateToRoom, t }) => {
+export const CampusAssistant: React.FC<Props> = ({ open, onClose, gate, onNavigateToRoom, onNavigateToPlaceId, t }) => {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -31,12 +32,12 @@ export const CampusAssistant: React.FC<Props> = ({ open, onClose, gate, onNaviga
   if (!open) return null;
 
   const samples = [
+    'Where is ECE 2?',
+    'Where is CSE 1?',
     t('aiSample1'),
     t('aiSample2'),
     t('aiSample3'),
     t('aiSample4'),
-    t('aiSample5'),
-    t('aiSample6'),
   ];
 
   const ask = async (q: string) => {
@@ -140,21 +141,35 @@ export const CampusAssistant: React.FC<Props> = ({ open, onClose, gate, onNaviga
               ) : m.verified && m.entity ? (
                 <div className="flex-col gap-2" style={{ display: 'flex' }}>
                   <span className="text-xs font-bold" style={{ color: 'var(--success)' }}>
-                    {m.matchType === 'faculty' ? t('aiFoundFaculty') : t('aiFoundRoom')}
+                    {m.matchType === 'faculty'
+                      ? t('aiFoundFaculty')
+                      : m.matchType === 'section'
+                      ? 'Verified Section → Room Mapping'
+                      : t('aiFoundRoom')}
                   </span>
                   <div className="font-bold">
-                    {m.matchType === 'faculty' ? `${m.entity.name} — ` : ''}
-                    {m.entity.roomName} ({m.entity.roomCode})
+                    {m.matchType === 'faculty'
+                      ? `${m.entity.name} — ${m.entity.roomName} (${m.entity.roomCode})`
+                      : m.matchType === 'section'
+                      ? `${m.entity.sectionLabel} → Room ${m.entity.roomCode}`
+                      : `${m.entity.roomName} (${m.entity.roomCode})`}
                   </div>
                   <div className="text-xs text-muted">
                     {m.entity.buildingName} · {m.entity.floorLabel}
+                    {m.entity.yearLabel ? ` · ${m.entity.yearLabel}` : ''}
                     {m.distanceMeters ? ` · ~${m.distanceMeters} m (${m.estimatedMinutes} min)` : ''}
                   </div>
                   <button
                     type="button"
                     className="btn btn-route btn-sm mt-2"
                     onClick={() => {
-                      onNavigateToRoom(m.entity.roomId);
+                      if (m.matchType === 'section' && m.entity.map2dPlaceId && onNavigateToPlaceId) {
+                        onNavigateToPlaceId(m.entity.map2dPlaceId, `${m.entity.sectionLabel} → Room ${m.entity.roomCode}`);
+                      } else if (m.entity.roomId) {
+                        onNavigateToRoom(m.entity.roomId);
+                      } else if (m.entity.map2dPlaceId && onNavigateToPlaceId) {
+                        onNavigateToPlaceId(m.entity.map2dPlaceId);
+                      }
                       onClose();
                     }}
                   >

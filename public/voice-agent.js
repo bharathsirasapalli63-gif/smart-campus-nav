@@ -633,6 +633,7 @@
       toInput.dispatchEvent(new Event('focus', { bubbles: true }));
       const firstOption = toDropdown.querySelector('.dd-item');
       if (firstOption) {
+        firstOption.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
         firstOption.click();
         if (goBtn) goBtn.click();
         return true;
@@ -682,6 +683,20 @@
         state.statusMsg = t.processing;
         state.statusKind = 'normal';
         render();
+
+        // Check department + section -> room number FIRST (e.g. "ECE 2", "CSE 1", "ఈసీఈ 2")
+        if (typeof window.matchCampusSection === 'function' && typeof window.routeToCampusSection === 'function') {
+          const secHits = window.matchCampusSection(transcript);
+          if (secHits && secHits.length > 0) {
+            const topSec = secHits[0];
+            window.routeToCampusSection(topSec);
+            state.statusKind = 'ok';
+            state.statusMsg = `${t.matchedPrefix}: ${topSec.section_label} → ${topSec.room_code} (${topSec.building_name})`;
+            setTimeout(scrapeSteps, 250);
+            render();
+            return;
+          }
+        }
 
         const target = resolveVoiceTarget(transcript);
         const ok = applyVoiceSearchToMap(target);

@@ -10,8 +10,9 @@
  * portals interact cleanly during a presentation. Clearly badged as Static Demo Preview.
  */
 import { PUBLIC_CAMPUS_FALLBACK } from './publicCampusFallback';
+import { DEFAULT_SECTIONS, matchSection, persistActiveSections } from './sectionsCatalog';
 import type {
-  AllocationRow, AuditLog, AuthUser, Building, CampusRequest,
+  AllocationRow, AuditLog, AuthUser, Building, CampusRequest, CampusSection,
   Floor, NavEdge, Room, TimetableRow,
 } from '../types';
 
@@ -21,6 +22,7 @@ interface DemoState {
   buildings: Building[];
   floors: Floor[];
   rooms: Room[];
+  sections: CampusSection[];
   paths: NavEdge[];
   users: AuthUser[];
   timetable: TimetableRow[];
@@ -156,6 +158,7 @@ function makeInitialState(): DemoState {
     buildings: PUBLIC_CAMPUS_FALLBACK.buildings.map(b => ({ ...b })),
     floors: PUBLIC_CAMPUS_FALLBACK.floors.map(f => ({ ...f })),
     rooms,
+    sections: DEFAULT_SECTIONS.map(s => ({ ...s })),
     paths,
     users,
     timetable,
@@ -168,7 +171,13 @@ function makeInitialState(): DemoState {
 function loadState(): DemoState {
   try {
     const raw = sessionStorage.getItem(STORAGE_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed.sections) || parsed.sections.length === 0) {
+        parsed.sections = DEFAULT_SECTIONS.map(s => ({ ...s }));
+      }
+      return parsed;
+    }
   } catch {}
   const init = makeInitialState();
   saveState(init);
@@ -233,6 +242,13 @@ export function handleStaticDemoRequest<T = any>(path: string, options: RequestI
     addAudit(st, null, 'PASSWORD_RESET_DEMO', 'auth', String(body.email || ''));
     saveState(st);
     return { ok: true, message: 'RESET_SENT' } as T;
+  }
+
+  if (path.startsWith('/api/sections') && method === 'GET') {
+    const qs = path.includes('?') ? new URLSearchParams(path.split('?')[1]) : null;
+    const q = qs?.get('q') || '';
+    const sections = q ? matchSection(q, st.sections) : st.sections;
+    return { sections } as T;
   }
 
   if (path === '/api/reports/path' && method === 'POST') {
@@ -390,6 +406,64 @@ export function handleStaticDemoRequest<T = any>(path: string, options: RequestI
       st.rooms = st.rooms.filter(r => r.id !== delRoomMatch[1]);
       addAudit(st, user, 'ROOM_DELETED', 'room', delRoomMatch[1]);
       saveState(st);
+      return { ok: true } as T;
+    }
+
+    if (path === '/api/management/sections' && method === 'GET') {
+      return { sections: st.sections } as T;
+    }
+
+    if (path === '/api/management/sections' && method === 'POST') {
+      const dept = String(body.department_code || '').trim().toUpperCase();
+      const num = String(body.section_number || '').trim();
+      const rc = String(body.room_code || '').trim().toUpperCase();
+      if (!dept || !num || !rc) throw makeError('Department, section number, and room code are required.', 400);
+      const sec: CampusSection = {
+        id: `sec-${dept.toLowerCase().replace(/[^a-z0-9]/g, '')}-${num.toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now().toString(36).slice(-3)}`,
+        department_code: dept,
+        section_number: num,
+        section_label: String(body.section_label || `${dept} ${num}`).trim(),
+        year_label: String(body.year_label || '').trim(),
+        room_code: rc,
+        building_name: String(body.building_name || 'VIIT Main Block').trim(),
+        floor_label: String(body.floor_label || '1st Floor').trim(),
+        map2d_place_id: String(body.map2d_place_id || 'main_block').trim(),
+        map3d_target: String(body.map3d_target || rc).trim().toUpperCase(),
+        aliases: String(body.aliases || `${dept.toLowerCase()} ${num},${dept.toLowerCase()}${num},${dept.toLowerCase()}-${num}`).trim(),
+      };
+      st.sections.unshift(sec);
+      addAudit(st, user, 'SECTION_CREATED', 'section', sec.section_label);
+      saveState(st);
+      persistActiveSections(st.sections);
+      return { section: sec } as T;
+    }
+
+    const secMatch = path.match(/^\/api\/management\/sections\/([^/]+)$/);
+    if (secMatch && method === 'PUT') {
+      const target = st.sections.find(s => s.id === secMatch[1]);
+      if (!target) throw makeError('Section not found', 404);
+      if (body.department_code !== undefined) target.department_code = String(body.department_code).trim().toUpperCase();
+      if (body.section_number !== undefined) target.section_number = String(body.section_number).trim();
+      if (body.section_label !== undefined) target.section_label = String(body.section_label).trim();
+      if (body.year_label !== undefined) target.year_label = String(body.year_label).trim();
+      if (body.room_code !== undefined) {
+        target.room_code = String(body.room_code).trim().toUpperCase();
+        target.map3d_target = String(body.map3d_target || target.room_code).trim().toUpperCase();
+      }
+      if (body.building_name !== undefined) target.building_name = String(body.building_name).trim();
+      if (body.floor_label !== undefined) target.floor_label = String(body.floor_label).trim();
+      if (body.map2d_place_id !== undefined) target.map2d_place_id = String(body.map2d_place_id).trim();
+      if (body.aliases !== undefined) target.aliases = String(body.aliases).trim();
+      addAudit(st, user, 'SECTION_UPDATED', 'section', `${target.section_label} → ${target.room_code}`);
+      saveState(st);
+      persistActiveSections(st.sections);
+      return { section: target } as T;
+    }
+    if (secMatch && method === 'DELETE') {
+      st.sections = st.sections.filter(s => s.id !== secMatch[1]);
+      addAudit(st, user, 'SECTION_DELETED', 'section', secMatch[1]);
+      saveState(st);
+      persistActiveSections(st.sections);
       return { ok: true } as T;
     }
 

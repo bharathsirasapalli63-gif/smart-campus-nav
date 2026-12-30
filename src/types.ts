@@ -150,6 +150,20 @@ export interface Helpline {
   sort_order?: number;
 }
 
+export interface CampusSection {
+  id: string;
+  department_code: string;
+  section_number: string;
+  section_label: string;
+  year_label?: string;
+  room_code: string;
+  building_name: string;
+  floor_label: string;
+  map2d_place_id: string;
+  map3d_target?: string;
+  aliases?: string;
+}
+
 export interface CampusData {
   buildings: Building[];
   floors: Floor[];
@@ -159,6 +173,7 @@ export interface CampusData {
   edges: NavEdge[];
   staffDirectory: StaffDirectoryEntry[];
   helplines: Helpline[];
+  sections?: CampusSection[];
 }
 
 export interface AuthUser {

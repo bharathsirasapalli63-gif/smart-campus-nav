@@ -87,8 +87,64 @@ app.get('/api/campus', (req, res) => {
     ORDER BY u.full_name
   `).all();
   const helplines = db.prepare(`SELECT * FROM helplines ORDER BY sort_order`).all();
+  const sections = db.prepare(`SELECT * FROM sections ORDER BY department_code, section_number`).all();
 
-  res.json({ buildings, floors, departments, rooms, nodes, edges, staffDirectory, helplines });
+  res.json({ buildings, floors, departments, rooms, nodes, edges, staffDirectory, helplines, sections });
+});
+
+function normalizeSectionText(str) {
+  return String(str || '').toLowerCase().replace(/[_–—-]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function sectionLetterToNum(ch) {
+  const map = { a: '1', b: '2', c: '3', d: '4', e: '5' };
+  return map[ch] || ch;
+}
+function matchSectionsList(list, rawQuery, deptFilter) {
+  let pool = list;
+  if (deptFilter) {
+    const df = normalizeSectionText(deptFilter);
+    pool = pool.filter(s => normalizeSectionText(s.department_code) === df);
+  }
+  const q = normalizeSectionText(rawQuery);
+  if (!q) return pool;
+  const compact = q.replace(/\s+/g, '');
+  const scored = [];
+  for (const sec of pool) {
+    const labelNorm = normalizeSectionText(sec.section_label);
+    const labelCompact = labelNorm.replace(/\s+/g, '');
+    const deptNorm = normalizeSectionText(sec.department_code);
+    const roomNorm = normalizeSectionText(sec.room_code);
+    const aliasList = String(sec.aliases || '').split(',').map(normalizeSectionText).filter(Boolean);
+    let score = 0;
+    if (q === labelNorm || compact === labelCompact) score = 100;
+    else if (aliasList.some(a => a === q || a.replace(/\s+/g, '') === compact)) score = 95;
+    else if (q === roomNorm || compact === roomNorm.replace(/\s+/g, '')) score = 90;
+    else if (aliasList.some(a => a.length > 2 && q.includes(a))) score = 84;
+    else if (labelNorm.includes(q) || labelCompact.includes(compact)) score = 74;
+    else if (deptNorm === q || deptNorm.includes(q)) score = 60;
+    else {
+      const m = q.match(/([a-z&]+)\s*([1-9]|[a-e])\b/);
+      if (m) {
+        const dPart = m[1].replace(/\s+/g, '');
+        const nPart = sectionLetterToNum(m[2]);
+        const secDeptCompact = deptNorm.replace(/[^a-z0-9&]/g, '');
+        if ((secDeptCompact === dPart || (dPart === 'mech' && secDeptCompact === 'me') || (dPart === 'aids' && secDeptCompact === 'ai&ds')) && String(sec.section_number) === nPart) {
+          score = 92;
+        }
+      }
+    }
+    if (score > 0) scored.push({ sec, score });
+  }
+  scored.sort((a, b) => b.score - a.score || a.sec.section_label.localeCompare(b.sec.section_label));
+  return scored.map(x => x.sec);
+}
+
+app.get('/api/sections', (req, res) => {
+  const q = String(req.query.q || '').trim();
+  const dept = String(req.query.dept || '').trim();
+  const all = db.prepare(`SELECT * FROM sections ORDER BY department_code, section_number`).all();
+  const sections = (q || dept) ? matchSectionsList(all, q, dept) : all;
+  res.json({ sections });
 });
 
 app.get('/api/helplines', (req, res) => {
@@ -210,7 +266,39 @@ app.post('/api/assistant', (req, res) => {
     WHERE u.role = 'faculty' AND u.is_active = 1
   `).all();
 
-  // Check faculty member match first
+  // Check Department + Section -> Room Number FIRST (e.g., "Where is ECE 2?", "ece 1", "cse 3", "ai&ds 2")
+  const allSections = db.prepare(`SELECT * FROM sections ORDER BY department_code, section_number`).all();
+  const cleanQ = q.replace(/[?.!]/g, '').trim();
+  const hasDeptAndNum = /\b(ece|cse|it|me|mech|eee|mca|fe|aids|ai&ds|cai|cds|cse-ai|cse-ds|ఈసీఈ|ఈసిఈ|ईसीई|సిఎస్ఇ|సీఎస్ఈ|सीएसई|ఐటీ|आईटी)\s*[-–]?\s*([1-9]|[a-e])\b/i.test(cleanQ);
+  const sectionHits = hasDeptAndNum ? matchSectionsList(allSections, question) : [];
+  if (sectionHits.length > 0) {
+    const sec = sectionHits[0];
+    const linkedRoom = allRooms.find(rm => rm.room_code.toLowerCase() === String(sec.room_code).toLowerCase()) || null;
+    const route = linkedRoom ? calculateRoute({ gate, destinationRoomId: linkedRoom.id }) : { ok: false };
+    return res.json({
+      verified: true,
+      matchType: 'section',
+      entity: {
+        sectionId: sec.id,
+        sectionLabel: sec.section_label,
+        departmentCode: sec.department_code,
+        sectionNumber: sec.section_number,
+        yearLabel: sec.year_label,
+        roomId: linkedRoom ? linkedRoom.id : null,
+        roomCode: sec.room_code,
+        roomName: `${sec.section_label} Classroom`,
+        buildingName: sec.building_name,
+        floorLabel: sec.floor_label,
+        map2dPlaceId: sec.map2d_place_id,
+        map3dTarget: sec.map3d_target || sec.room_code,
+      },
+      distanceMeters: route.ok ? route.distanceMeters : null,
+      estimatedMinutes: route.ok ? route.estimatedMinutes : null,
+      provider: process.env.AI_API_KEY ? 'configured-llm+db' : 'verified-db-only',
+    });
+  }
+
+  // Check faculty member match next
   const matchedFaculty = staff.find(s => {
     const parts = s.full_name.toLowerCase().replace(/dr\.|prof\./g, '').trim().split(/\s+/);
     return parts.some(p => p.length > 2 && q.includes(p));
@@ -609,6 +697,80 @@ app.delete('/api/management/rooms/:id', requireAuth, requireRole('management'), 
   if (!existing) return res.status(404).json({ error: 'Room not found' });
   db.prepare(`DELETE FROM rooms WHERE id = ?`).run(req.params.id);
   logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'ROOM_DELETED', entityType: 'room', entityId: req.params.id, details: { room_code: existing.room_code } });
+  res.json({ ok: true });
+});
+
+// SECTION 1B: Department + Section -> Room Number Assignments
+app.get('/api/management/sections', requireAuth, requireRole('management'), (req, res) => {
+  const sections = db.prepare(`SELECT * FROM sections ORDER BY department_code, section_number`).all();
+  res.json({ sections });
+});
+
+app.post('/api/management/sections', requireAuth, requireRole('management'), (req, res) => {
+  const {
+    department_code, section_number, section_label, year_label = '',
+    room_code, building_name = 'VIIT Main Block', floor_label = '1st Floor',
+    map2d_place_id = 'main_block', map3d_target, aliases,
+  } = req.body || {};
+  if (!department_code || !section_number || !room_code) {
+    return res.status(400).json({ error: 'Department, section number, and room code are required.' });
+  }
+  const dept = String(department_code).trim().toUpperCase();
+  const num = String(section_number).trim();
+  const label = String(section_label || `${dept} ${num}`).trim();
+  const rc = String(room_code).trim().toUpperCase();
+  const id = `sec-${dept.toLowerCase().replace(/[^a-z0-9]/g, '')}-${num.toLowerCase().replace(/[^a-z0-9]/g, '')}-${Date.now().toString(36).slice(-3)}`;
+  const defaultAliases = `${dept.toLowerCase()} ${num},${dept.toLowerCase()}${num},${dept.toLowerCase()}-${num}`;
+  db.prepare(`
+    INSERT INTO sections (id, department_code, section_number, section_label, year_label, room_code, building_name, floor_label, map2d_place_id, map3d_target, aliases)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    id, dept, num, label, String(year_label || '').trim(),
+    rc, String(building_name).trim(), String(floor_label).trim(),
+    String(map2d_place_id).trim(), String(map3d_target || rc).trim().toUpperCase(),
+    String(aliases || defaultAliases).trim()
+  );
+  logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'SECTION_CREATED', entityType: 'section', entityId: id, details: { label, room_code: rc } });
+  res.status(201).json({ section: db.prepare(`SELECT * FROM sections WHERE id = ?`).get(id) });
+});
+
+app.put('/api/management/sections/:id', requireAuth, requireRole('management'), (req, res) => {
+  const existing = db.prepare(`SELECT * FROM sections WHERE id = ?`).get(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'Section not found' });
+  const {
+    department_code, section_number, section_label, year_label,
+    room_code, building_name, floor_label, map2d_place_id, map3d_target, aliases,
+  } = req.body || {};
+  const nextDept = department_code ? String(department_code).trim().toUpperCase() : existing.department_code;
+  const nextNum = section_number ? String(section_number).trim() : existing.section_number;
+  const nextRoom = room_code ? String(room_code).trim().toUpperCase() : existing.room_code;
+  db.prepare(`
+    UPDATE sections
+    SET department_code = ?, section_number = ?, section_label = ?, year_label = ?,
+        room_code = ?, building_name = ?, floor_label = ?, map2d_place_id = ?, map3d_target = ?, aliases = ?,
+        updated_at = datetime('now')
+    WHERE id = ?
+  `).run(
+    nextDept, nextNum,
+    section_label !== undefined ? String(section_label).trim() : `${nextDept} ${nextNum}`,
+    year_label !== undefined ? String(year_label).trim() : existing.year_label,
+    nextRoom,
+    building_name !== undefined ? String(building_name).trim() : existing.building_name,
+    floor_label !== undefined ? String(floor_label).trim() : existing.floor_label,
+    map2d_place_id !== undefined ? String(map2d_place_id).trim() : existing.map2d_place_id,
+    map3d_target !== undefined ? String(map3d_target).trim().toUpperCase() : nextRoom,
+    aliases !== undefined ? String(aliases).trim() : existing.aliases,
+    existing.id
+  );
+  logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'SECTION_UPDATED', entityType: 'section', entityId: existing.id, details: { room_code: nextRoom } });
+  res.json({ section: db.prepare(`SELECT * FROM sections WHERE id = ?`).get(existing.id) });
+});
+
+app.delete('/api/management/sections/:id', requireAuth, requireRole('management'), (req, res) => {
+  const existing = db.prepare(`SELECT * FROM sections WHERE id = ?`).get(req.params.id);
+  if (!existing) return res.status(404).json({ error: 'Section not found' });
+  db.prepare(`DELETE FROM sections WHERE id = ?`).run(req.params.id);
+  logAudit({ actorUserId: req.user.id, actorEmail: req.user.email, actorRole: req.user.role, action: 'SECTION_DELETED', entityType: 'section', entityId: req.params.id, details: { section_label: existing.section_label } });
   res.json({ ok: true });
 });
 

@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   Building2, DoorOpen, AlertTriangle, ClipboardList, Users, Map as MapIcon,
-  Route, ShieldCheck, LogOut, LayoutDashboard, Plus, Trash2, Check, X, HelpCircle, Box, Layers,
+  Route, ShieldCheck, LogOut, LayoutDashboard, Plus, Trash2, Check, X, HelpCircle, Box, Layers, Hash,
 } from 'lucide-react';
 import { apiFetch } from '../api';
+import { persistActiveSections } from '../data/sectionsCatalog';
 import { AuthLoginCard } from './AuthLoginCard';
-import type { AuditLog, AuthUser, Building, CampusRequest, Department, Floor, NavEdge, Room } from '../types';
+import type { AuditLog, AuthUser, Building, CampusRequest, CampusSection, Department, Floor, NavEdge, Room } from '../types';
 
 interface Props {
   token: string | null;
@@ -18,7 +19,7 @@ interface Props {
 }
 
 type MgmtSection = 'overview' | 'map' | 'paths' | 'requests' | 'staff';
-type MapViewTab = 'both' | '2d' | '3d' | 'data';
+type MapViewTab = 'both' | '2d' | '3d' | 'sections' | 'data';
 
 export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout, onCampusUpdated, showToast, t }) => {
   const [section, setSection] = useState<MgmtSection>('overview');
@@ -28,6 +29,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
   const [floors, setFloors] = useState<Floor[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [rooms, setRooms] = useState<Room[]>([]);
+  const [sections, setSections] = useState<CampusSection[]>([]);
   const [paths, setPaths] = useState<NavEdge[]>([]);
   const [requests, setRequests] = useState<CampusRequest[]>([]);
   const [staff, setStaff] = useState<AuthUser[]>([]);
@@ -35,26 +37,41 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
   const [filterText, setFilterText] = useState('');
   const [confirmDelete, setConfirmDelete] = useState<{ id: string; label: string } | null>(null);
   const [commentByReq, setCommentByReq] = useState<Record<string, string>>({});
+  const [editingRoomBySec, setEditingRoomBySec] = useState<Record<string, string>>({});
 
   // Quick Add Forms
   const [newBldg, setNewBldg] = useState({ code: '', name: '', subtitle: '', totalFloors: 2 });
   const [newRoom, setNewRoom] = useState({ building_id: '', floor_id: '', room_code: '', name: '', room_type: 'classroom', side_hint: 'ahead' });
+  const [newSec, setNewSec] = useState({
+    department_code: 'ECE',
+    section_number: '',
+    year_label: '2nd Year',
+    room_code: '',
+    building_name: 'VIIT Main Block',
+    floor_label: '1st Floor',
+    map2d_place_id: 'main_block',
+  });
   const [newStaff, setNewStaff] = useState({ full_name: '', email: '', password: '', designation: 'Assistant Professor', department_id: 'dept-cse', role: 'faculty' });
 
   const loadAll = async (activeToken: string) => {
     try {
-      const [st, mp, pt, rq, sf] = await Promise.all([
+      const [st, mp, pt, rq, sf, sc] = await Promise.all([
         apiFetch<any>('/api/management/stats', {}, activeToken),
         apiFetch<any>('/api/management/map', {}, activeToken),
         apiFetch<any>('/api/management/paths', {}, activeToken),
         apiFetch<any>('/api/management/requests', {}, activeToken),
         apiFetch<any>('/api/management/staff', {}, activeToken),
+        apiFetch<any>('/api/management/sections', {}, activeToken).catch(() => ({ sections: [] })),
       ]);
       setStats(st);
       setBuildings(mp.buildings || []);
       setFloors(mp.floors || []);
       setDepartments(mp.departments || []);
       setRooms(mp.rooms || []);
+      setSections(sc.sections || []);
+      if (Array.isArray(sc.sections) && sc.sections.length > 0) {
+        persistActiveSections(sc.sections);
+      }
       setPaths(pt.paths || []);
       setRequests(rq.requests || []);
       setStaff(sf.staff || []);
@@ -115,6 +132,46 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
     } catch (err: any) { showToast(err.message); }
   };
 
+  const handleAddSection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const payload = {
+        ...newSec,
+        section_label: `${newSec.department_code.trim().toUpperCase()} ${newSec.section_number.trim()}`,
+      };
+      await apiFetch('/api/management/sections', { method: 'POST', body: JSON.stringify(payload) }, token);
+      setNewSec(prev => ({ ...prev, section_number: '', room_code: '' }));
+      showToast('Section → Room assignment added & synced to all maps.');
+      refresh();
+    } catch (err: any) { showToast(err.message); }
+  };
+
+  const handleUpdateSectionRoom = async (sec: CampusSection) => {
+    const nextRoom = (editingRoomBySec[sec.id] ?? sec.room_code).trim().toUpperCase();
+    if (!nextRoom || nextRoom === sec.room_code) return;
+    try {
+      await apiFetch(`/api/management/sections/${sec.id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ room_code: nextRoom, map3d_target: nextRoom }),
+      }, token);
+      showToast(`${sec.section_label} updated to Room ${nextRoom}.`);
+      setEditingRoomBySec(prev => {
+        const next = { ...prev };
+        delete next[sec.id];
+        return next;
+      });
+      refresh();
+    } catch (err: any) { showToast(err.message); }
+  };
+
+  const handleDeleteSection = async (sec: CampusSection) => {
+    try {
+      await apiFetch(`/api/management/sections/${sec.id}`, { method: 'DELETE' }, token);
+      showToast(`Removed ${sec.section_label}.`);
+      refresh();
+    } catch (err: any) { showToast(err.message); }
+  };
+
   const updatePathStatus = async (p: NavEdge, status: NavEdge['status'], accessible?: boolean) => {
     try {
       await apiFetch(`/api/management/paths/${p.id}`, {
@@ -160,6 +217,9 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
 
   const filteredRooms = rooms.filter(r =>
     `${r.room_code} ${r.name} ${r.building_name}`.toLowerCase().includes(filterText.toLowerCase())
+  );
+  const filteredSections = sections.filter(s =>
+    `${s.section_label} ${s.department_code} ${s.room_code} ${s.building_name}`.toLowerCase().includes(filterText.toLowerCase())
   );
   const filteredPaths = paths.filter(p =>
     `${p.label} ${p.from_label} ${p.to_label} ${p.status}`.toLowerCase().includes(filterText.toLowerCase())
@@ -331,12 +391,147 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
                   <button type="button" className={`btn btn-sm ${mapTab === '3d' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setMapTab('3d')}>
                     <Box size={14} /> 3D Map
                   </button>
+                  <button type="button" className={`btn btn-sm ${mapTab === 'sections' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => { setMapTab('sections'); setFilterText(''); }}>
+                    <Hash size={14} /> Sections → Rooms ({sections.length})
+                  </button>
                   <button type="button" className={`btn btn-sm ${mapTab === 'data' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setMapTab('data')}>
                     <Building2 size={14} /> Buildings &amp; Rooms
                   </button>
                 </div>
                 <span className="chip chip-sage text-xs">Natural Campus Theme</span>
               </div>
+
+              {mapTab === 'sections' && (
+                <>
+                  <form onSubmit={handleAddSection} className="card-solid p-5 flex-col gap-3" style={{ display: 'flex' }}>
+                    <div>
+                      <h2 style={{ margin: 0, fontSize: 16, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <Plus size={16} /> Assign Department + Section → Room Number
+                      </h2>
+                      <p className="text-xs text-muted" style={{ margin: '2px 0 0' }}>
+                        Changes sync immediately to Parent 2D Map, Student 3D Map, Faculty 3D Map, Voice Agent, and Campus AI Assistant.
+                      </p>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10 }}>
+                      <input
+                        className="input"
+                        required
+                        placeholder="Dept (e.g. ECE, CSE, IT)"
+                        value={newSec.department_code}
+                        onChange={e => setNewSec(p => ({ ...p, department_code: e.target.value }))}
+                      />
+                      <input
+                        className="input"
+                        required
+                        placeholder="Section # (e.g. 1, 2, 3)"
+                        value={newSec.section_number}
+                        onChange={e => setNewSec(p => ({ ...p, section_number: e.target.value }))}
+                      />
+                      <input
+                        className="input"
+                        placeholder="Year (e.g. 2nd Year)"
+                        value={newSec.year_label}
+                        onChange={e => setNewSec(p => ({ ...p, year_label: e.target.value }))}
+                      />
+                      <input
+                        className="input"
+                        required
+                        placeholder="Room Code (e.g. A-11, SA-12)"
+                        value={newSec.room_code}
+                        onChange={e => setNewSec(p => ({ ...p, room_code: e.target.value }))}
+                      />
+                      <select
+                        className="select"
+                        value={newSec.map2d_place_id}
+                        onChange={e => {
+                          const pid = e.target.value;
+                          const bName = pid === 'new_block' ? 'Sagara Block' : pid === 'dharithri' ? 'VIIT Darithri Block' : 'VIIT Main Block';
+                          setNewSec(p => ({ ...p, map2d_place_id: pid, building_name: bName }));
+                        }}
+                      >
+                        <option value="main_block">VIIT Main Block</option>
+                        <option value="new_block">Sagara Block</option>
+                        <option value="dharithri">VIIT Darithri Block</option>
+                      </select>
+                      <select
+                        className="select"
+                        value={newSec.floor_label}
+                        onChange={e => setNewSec(p => ({ ...p, floor_label: e.target.value }))}
+                      >
+                        <option value="Ground Floor">Ground Floor</option>
+                        <option value="1st Floor">1st Floor</option>
+                        <option value="2nd Floor">2nd Floor</option>
+                        <option value="3rd Floor">3rd Floor</option>
+                        <option value="4th Floor">4th Floor</option>
+                        <option value="5th Floor">5th Floor</option>
+                      </select>
+                      <button type="submit" className="btn btn-primary btn-sm">Add Section</button>
+                    </div>
+                  </form>
+
+                  <div className="card-solid p-5">
+                    <div className="flex items-center justify-between wrap gap-2 mb-3">
+                      <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>Section → Room Directory ({filteredSections.length})</h2>
+                      <input className="input" style={{ maxWidth: 260, minHeight: 40 }} placeholder="Search ECE 1, CSE 2, A-11..." value={filterText} onChange={e => setFilterText(e.target.value)} />
+                    </div>
+                    <div className="table-wrap">
+                      <table className="data-table">
+                        <thead>
+                          <tr>
+                            <th>Section</th>
+                            <th>Department</th>
+                            <th>Year</th>
+                            <th>Room Code</th>
+                            <th>Building &amp; Floor</th>
+                            <th>Maps</th>
+                            <th>{t('actions')}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {filteredSections.map(sc => {
+                            const draftRoom = editingRoomBySec[sc.id] ?? sc.room_code;
+                            const isDirty = draftRoom.trim().toUpperCase() !== sc.room_code;
+                            return (
+                              <tr key={sc.id}>
+                                <td className="font-bold">{sc.section_label}</td>
+                                <td><span className="chip" style={{ fontSize: 11 }}>{sc.department_code}</span></td>
+                                <td className="text-xs">{sc.year_label || '—'}</td>
+                                <td>
+                                  <div className="flex items-center gap-2">
+                                    <input
+                                      className="input"
+                                      style={{ width: 92, minHeight: 34, padding: '4px 8px', fontWeight: 700 }}
+                                      value={draftRoom}
+                                      onChange={e => setEditingRoomBySec(prev => ({ ...prev, [sc.id]: e.target.value }))}
+                                    />
+                                    {isDirty && (
+                                      <button type="button" className="btn btn-primary btn-sm" style={{ minHeight: 30, padding: '0 8px' }} onClick={() => handleUpdateSectionRoom(sc)} title="Save room change">
+                                        <Check size={13} />
+                                      </button>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="text-xs">{sc.building_name} · {sc.floor_label}</td>
+                                <td>
+                                  <div className="flex gap-2">
+                                    <button type="button" className="btn btn-secondary btn-sm" style={{ minHeight: 28, padding: '0 8px', fontSize: 11 }} onClick={() => setMapTab('2d')}>2D</button>
+                                    <button type="button" className="btn btn-primary btn-sm" style={{ minHeight: 28, padding: '0 8px', fontSize: 11 }} onClick={() => setMapTab('3d')}>3D</button>
+                                  </div>
+                                </td>
+                                <td>
+                                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => handleDeleteSection(sc)} title="Delete section mapping">
+                                    <Trash2 size={14} color="var(--danger)" />
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
 
               {mapTab === 'both' && (
                 <div className="dual-map-grid">

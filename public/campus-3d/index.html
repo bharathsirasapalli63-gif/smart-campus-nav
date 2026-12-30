@@ -1981,14 +1981,32 @@
   function matchEndpointQuery(q) {
     const clean = q.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!clean) return [];
+    const entries = allSearchEntries();
+    const secResults = [];
+    if (typeof window.matchCampusSection === 'function') {
+      const secHits = window.matchCampusSection(q).slice(0, 5);
+      for (const sec of secHits) {
+        const targetCode = String(sec.map3d_target || sec.room_code || '').toLowerCase();
+        const room = ROOMS.find(r => r.code.toLowerCase() === targetCode);
+        const val = room ? 'rm:' + room.id : (sec.map2d_place_id === 'new_block' ? 'blk:new_block' : sec.map2d_place_id === 'dharithri' ? 'blk:dharithri' : 'blk:main_block');
+        secResults.push({
+          val,
+          title: `${sec.section_label} → Room ${sec.room_code}`,
+          sub: `${sec.building_name} · ${sec.floor_label}${sec.year_label ? ' · ' + sec.year_label : ''}`,
+          badge: 'Section',
+          search: '',
+        });
+      }
+    }
     const tokens = clean.split(' ');
-    return allSearchEntries().map(e => {
+    const regular = entries.map(e => {
       const hay = e.search.replace(/[^a-z0-9 ]/g, ' ');
       let sc = hay.includes(clean) ? 10 : 0;
       if (e.title.toLowerCase().replace(/[^a-z0-9]/g, '').includes(clean.replace(/\s+/g, ''))) sc += 14;
       for (const t of tokens) sc += hay.includes(t) ? 3 : -2;
       return { e, sc };
     }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).map(x => x.e);
+    return [...secResults, ...regular];
   }
   function syncSearchInputs() {
     const a = resolveEndpoint(routeFromVal), b = resolveEndpoint(routeToVal);
@@ -1998,7 +2016,7 @@
   function wireSearchInput(id, dropId, isFrom) {
     const inp = document.getElementById(id), drop = document.getElementById(dropId);
     const open = () => {
-      const q = inp.value.trim(), hits = q ? matchEndpointQuery(q).slice(0, 7) : allSearchEntries().slice(0, 8);
+      const q = inp.value.trim(), hits = q ? matchEndpointQuery(q).slice(0, 8) : allSearchEntries().slice(0, 8);
       drop.innerHTML = hits.length ? hits.map(h => `<button data-p="${h.val}" class="w-full text-left px-2.5 py-2 hover:bg-[var(--secondary)] cursor-pointer flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><div class="font-medium truncate">${h.title}</div><div class="text-[var(--muted-foreground)] truncate">${h.sub}</div></div><span class="text-[var(--muted-foreground)] shrink-0">${h.badge}</span></button>`).join('')
         : `<div class="p-2.5 text-xs text-[var(--muted-foreground)] text-center">No match</div>`;
       drop.querySelectorAll('[data-p]').forEach(btn => btn.addEventListener('click', () => {
@@ -2185,6 +2203,8 @@
   requestAnimationFrame(render);
 })();
 </script>
+<script src="../sections-data.js"></script>
+<script src="../section-finder.js" data-map="3d"></script>
 <script src="../voice-agent.js" data-map="3d"></script>
 </body>
 </html>

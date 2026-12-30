@@ -1,8 +1,24 @@
 import bcrypt from 'bcryptjs';
 import { db, initSchema } from './db.js';
+import { DEFAULT_SECTIONS } from './sections-seed.js';
+
+export function ensureSectionsSeeded() {
+  initSchema();
+  const c = db.prepare('SELECT COUNT(*) as c FROM sections').get().c;
+  if (c > 0) return false;
+  const ins = db.prepare(`
+    INSERT INTO sections (id, department_code, section_number, section_label, year_label, room_code, building_name, floor_label, map2d_place_id, map3d_target, aliases)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  for (const s of DEFAULT_SECTIONS) {
+    ins.run(s.id, s.department_code, s.section_number, s.section_label, s.year_label, s.room_code, s.building_name, s.floor_label, s.map2d_place_id, s.map3d_target, s.aliases);
+  }
+  return true;
+}
 
 export function seedDatabase({ force = false } = {}) {
   initSchema();
+  ensureSectionsSeeded();
   const count = db.prepare('SELECT COUNT(*) as c FROM buildings').get().c;
   if (count > 0 && !force) {
     return false;

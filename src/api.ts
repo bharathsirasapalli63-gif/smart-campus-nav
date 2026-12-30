@@ -1,7 +1,8 @@
 import QRCode from 'qrcode';
 import { PUBLIC_CAMPUS_FALLBACK } from './data/publicCampusFallback';
 import { handleStaticDemoRequest } from './data/demoPreviewStore';
-import type { Lang, GateId, CampusData, Room, RouteResult, QrEntryData, AuthUser } from './types';
+import { loadActiveSections, matchSection } from './data/sectionsCatalog';
+import type { Lang, GateId, CampusData, CampusSection, Room, RouteResult, QrEntryData, AuthUser } from './types';
 
 // No API keys are stored in frontend source code.
 // All external AI / TTS providers must be wired through backend environment variables.
@@ -53,6 +54,38 @@ function getBaseAppUrl(origin?: string): string {
 function localVerifiedAssistant(question: string) {
   const q = question.toLowerCase();
   const helpDesk = PUBLIC_CAMPUS_FALLBACK.helplines.find(h => h.office_key === 'reception') || PUBLIC_CAMPUS_FALLBACK.helplines[0];
+
+  // 1) Check Department + Section -> Room Number FIRST (e.g., "Where is ECE 2?", "ece 1", "cse 3")
+  const hasSecNum = /\b([a-z&]{2,6})\s*[-–]?\s*([1-9]|[a-e])\b/i.test(q.replace(/[?.!]/g, ''));
+  if (hasSecNum) {
+    const secHits = matchSection(question);
+    if (secHits.length > 0) {
+      const sec = secHits[0];
+      const linkedRoom = PUBLIC_CAMPUS_FALLBACK.rooms.find(r => r.room_code.toLowerCase() === sec.room_code.toLowerCase()) || null;
+      return {
+        verified: true,
+        matchType: 'section' as const,
+        entity: {
+          sectionId: sec.id,
+          sectionLabel: sec.section_label,
+          departmentCode: sec.department_code,
+          sectionNumber: sec.section_number,
+          yearLabel: sec.year_label,
+          roomId: linkedRoom?.id || null,
+          roomCode: sec.room_code,
+          roomName: `${sec.section_label} Classroom`,
+          buildingName: sec.building_name,
+          floorLabel: sec.floor_label,
+          map2dPlaceId: sec.map2d_place_id,
+          map3dTarget: sec.map3d_target || sec.room_code,
+        },
+        distanceMeters: null,
+        estimatedMinutes: null,
+        provider: 'verified-static-directory',
+      };
+    }
+  }
+
   const rules: Array<{ keys: string[]; match: (r: Room) => boolean }> = [
     { keys: ['principal', 'admin', 'admission', 'office'], match: r => r.room_code === 'A-01' },
     { keys: ['exam', 'hall ticket', 'controller'], match: r => r.room_code === 'C-01' },
@@ -134,7 +167,16 @@ export const campusApi = {
     try {
       return await apiFetch<CampusData>('/api/campus');
     } catch {
-      return PUBLIC_CAMPUS_FALLBACK;
+      return { ...PUBLIC_CAMPUS_FALLBACK, sections: loadActiveSections() };
+    }
+  },
+  getSections: async (q?: string): Promise<{ sections: CampusSection[] }> => {
+    try {
+      const qs = q ? `?q=${encodeURIComponent(q)}` : '';
+      return await apiFetch<{ sections: CampusSection[] }>(`/api/sections${qs}`);
+    } catch {
+      const all = loadActiveSections();
+      return { sections: q ? matchSection(q, all) : all };
     }
   },
   search: (q: string, category?: string) => {
