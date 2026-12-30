@@ -140,7 +140,10 @@ export const FacultyView: React.FC<Props> = ({ token, user, onLogin, onLogout, s
       {/* Faculty profile bar */}
       <div className="card-solid p-5 mb-4 flex items-center justify-between wrap gap-3">
         <div>
-          <span className="badge badge-approved mb-2">{user.employee_code || 'FACULTY'} · {user.department_code || 'VIIT'}</span>
+          <div className="flex items-center gap-2 wrap mb-2">
+            <span className="badge badge-approved">{user.employee_code || 'FACULTY'} · {user.department_code || 'VIIT'}</span>
+            {token.startsWith('demo-') && <span className="badge badge-pending">Static Demo Preview (browser session)</span>}
+          </div>
           <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800 }}>{user.full_name}</h1>
           <p className="text-sm text-muted" style={{ margin: '2px 0 0' }}>
             {user.designation} {user.staffroom_code ? `· Staffroom ${user.staffroom_code}` : ''}

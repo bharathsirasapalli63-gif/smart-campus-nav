@@ -1,5 +1,6 @@
 import QRCode from 'qrcode';
 import { PUBLIC_CAMPUS_FALLBACK } from './data/publicCampusFallback';
+import { handleStaticDemoRequest } from './data/demoPreviewStore';
 import type { Lang, GateId, CampusData, Room, RouteResult, QrEntryData, AuthUser } from './types';
 
 // No API keys are stored in frontend source code.
@@ -13,14 +14,24 @@ export async function apiFetch<T = any>(path: string, options: RequestInit = {},
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(path, { ...options, headers });
+
+  // If already in a static demo session (GitHub Pages), keep talking to the demo store consistently
+  if (token && token.startsWith('demo-')) {
+    return handleStaticDemoRequest<T>(path, options, token);
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(path, { ...options, headers });
+  } catch {
+    return handleStaticDemoRequest<T>(path, options, token);
+  }
+
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
-    const err: any = new Error('BACKEND_UNAVAILABLE');
-    err.status = res.status;
-    err.isStatic = true;
-    throw err;
+    return handleStaticDemoRequest<T>(path, options, token);
   }
+
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err: any = new Error(data.error || `Request failed (${res.status})`);

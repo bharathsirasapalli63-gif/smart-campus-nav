@@ -181,6 +181,7 @@ export const ManagementView: React.FC<Props> = ({ token, user, onLogin, onLogout
             <span className="badge" style={{ background: 'var(--olive)', color: '#FFFFFF' }}>
               <ShieldCheck size={12} /> {t('mgmtAdminBadge')}
             </span>
+            {token.startsWith('demo-') && <span className="badge badge-pending">Static Demo Preview (browser session)</span>}
           </div>
           <p className="text-sm text-muted" style={{ margin: '2px 0 0' }}>{t('mgmtSubtitle')} · {user.full_name}</p>
         </div>
