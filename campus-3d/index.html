@@ -1,0 +1,2293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VIIT Duvvada — Updated 3D Campus & Classroom Route Map</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      /* Natural Campus Design System (Default: Natural Daylight) */
+      --map-bg: #F7F3E9;
+      --map-building: #FFFFFF;
+      --map-building-secondary: #E8DCC5;
+      --map-green: #A8C99A;
+      --map-olive: #788B62;
+      --map-road: #D2C9B8;
+      --map-route: #C97957;
+      --map-text: #594F43;
+      --ui-primary: #788B62;
+      --ui-primary-hover: #657B55;
+      --ui-secondary: #E8DCC5;
+      --ui-surface: #FFFFFF;
+      --ui-border: #D8D0C1;
+      --transition-fast: 180ms ease;
+      --transition-normal: 220ms ease;
+
+      --background: #F7F3E9;
+      --content: #F7F3E9;
+      --card: #FFFFFF;
+      --card-border: #D8D0C1;
+      --border: #D8D0C1;
+      --foreground: #302E29;
+      --muted-foreground: #594F43;
+      --placeholder: #8C8273;
+      --primary: #788B62;
+      --primary-foreground: #FFFFFF;
+      --secondary: #E8DCC5;
+      --secondary-foreground: #594F43;
+      --link: #657B55;
+      --success: #657B55;
+      --error: #C97957;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #302E29;
+        --content: #302E29;
+        --card: #3A3731;
+        --card-border: #524D43;
+        --border: #524D43;
+        --foreground: #E8DCC5;
+        --muted-foreground: #C4B9A6;
+        --placeholder: #9A907F;
+        --primary: #788B62;
+        --primary-foreground: #FFFFFF;
+        --secondary: #414B38;
+        --secondary-foreground: #E8DCC5;
+        --link: #A8C99A;
+        --success: #A8C99A;
+        --error: #C97957;
+      }
+    }
+    body { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    html, body { margin: 0; padding: 0; }
+    button { transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast); }
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button:focus-visible, input:focus-visible { outline: 2px solid #788B62; outline-offset: 2px; }
+    canvas#sceneCanvas { touch-action: none; user-select: none; -webkit-user-select: none; }
+    .glass-panel { background: color-mix(in srgb, var(--card) 94%, transparent); }
+    .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
+      border-radius: 999px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="border-b border-[var(--border)] bg-[var(--card)] px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-xs shrink-0">
+        VIIT
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-sm font-semibold tracking-tight truncate">VIIT Duvvada — Updated 3D Campus Map</h1>
+          <span class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium hidden sm:inline">17.7101° N, 83.1657° E</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] truncate">Aligned with Google Maps Satellite · Radial Main Block · Sagara Block Added</p>
+      </div>
+    </div>
+
+    <!-- 3-Mode Switcher -->
+    <div class="flex items-center gap-1 p-0.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+      <button data-mode="campus" class="mode-btn px-2.5 py-1.5 rounded-md text-xs font-semibold cursor-pointer transition bg-[var(--primary)] text-[var(--primary-foreground)]">
+        Campus 3D
+      </button>
+      <button data-mode="floorplan" class="mode-btn px-2.5 py-1.5 rounded-md text-xs font-medium cursor-pointer transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+        Floor Cutaway
+      </button>
+      <button data-mode="classroom" class="mode-btn px-2.5 py-1.5 rounded-md text-xs font-medium cursor-pointer transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+        Class 3D View
+      </button>
+    </div>
+
+    <!-- Right Utilities -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <button id="btnTogglePanel" class="lg:hidden px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium cursor-pointer">Panel</button>
+      <button id="btnLabels" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer transition">Labels: On</button>
+      <button id="btnLighting" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium cursor-pointer transition">Day</button>
+      <button id="btnResetView" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium cursor-pointer transition">Reset</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex flex-col lg:flex-row min-h-0">
+
+    <!-- Left Sidebar -->
+    <aside id="sidebarPanel" class="w-full lg:w-[350px] xl:w-[370px] border-b lg:border-b-0 lg:border-r border-[var(--border)] bg-[var(--card)] flex flex-col shrink-0 max-h-[46vh] lg:max-h-none lg:h-[calc(100vh-56px)] overflow-hidden">
+
+      <!-- Direct From -> To Search Finder -->
+      <div class="p-3 pb-2 border-b border-[var(--border)] space-y-2 shrink-0 relative">
+        <div class="text-xs font-semibold flex items-center justify-between">
+          <span>Find Direct Path to Class</span>
+          <span class="text-[var(--muted-foreground)] font-normal">Try &quot;main gate to a-22&quot;</span>
+        </div>
+
+        <div class="space-y-1.5 relative">
+          <div class="flex items-center gap-1.5 relative">
+            <span class="w-5 h-5 rounded-full bg-[var(--success)] text-[var(--primary-foreground)] text-xs font-bold flex items-center justify-center shrink-0">A</span>
+            <input id="fromSearch" type="text" autocomplete="off" placeholder="From (Main Gate, Annaporna Canteen, Darithri...)"
+              class="flex-1 min-w-0 px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+            <div id="fromDropdown" class="hidden absolute left-6 right-0 top-full mt-1 z-50 max-h-52 overflow-y-auto thin-scroll rounded-lg border border-[var(--border)] bg-[var(--card)] shadow-xl divide-y divide-[var(--border)]"></div>
+          </div>
+
+          <div class="flex items-center gap-1.5 relative">
+            <span class="w-5 h-5 rounded-full bg-[var(--error)] text-[var(--primary-foreground)] text-xs font-bold flex items-center justify-center shrink-0">B</span>
+            <input id="toSearch" type="text" autocomplete="off" placeholder="To class/block (A-22, E-02, Sagara Block...)"
+              class="flex-1 min-w-0 px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder:text-[var(--placeholder)] text-xs focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+            <div id="toDropdown" class="hidden absolute left-6 right-0 top-full mt-1 z-50 max-h-52 overflow-y-auto thin-scroll rounded-lg border border-[var(--border)] bg-[var(--card)] shadow-xl divide-y divide-[var(--border)]"></div>
+          </div>
+
+          <div class="flex items-center gap-1.5 pt-0.5">
+            <button id="btnShowDirectPath" class="flex-1 px-2.5 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer flex items-center justify-center gap-1">
+              <span>▶</span> <span>Show Direct Path</span>
+            </button>
+            <button id="btnQuickSwap" class="px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-medium hover:opacity-90 cursor-pointer" title="Swap A and B">⇅</button>
+          </div>
+        </div>
+
+        <div class="flex gap-1 pt-0.5">
+          <button data-tab="route" class="side-tab flex-1 py-1.5 text-xs font-semibold border-b-2 border-[var(--primary)] text-[var(--foreground)] cursor-pointer transition">Direct Path</button>
+          <button data-tab="rooms" class="side-tab flex-1 py-1.5 text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer transition">Classes &amp; Wings</button>
+        </div>
+      </div>
+
+      <!-- TAB: DIRECT PATH -->
+      <div id="tabRoute" class="flex-1 overflow-y-auto thin-scroll p-3 space-y-3">
+        <div class="hidden">
+          <select id="selectFrom"></select>
+          <select id="selectTo"></select>
+        </div>
+
+        <div class="rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-2">
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="rounded-md bg-[var(--card)] border border-[var(--border)] px-1.5 py-1.5">
+              <div id="metricDist" class="text-sm font-bold tabular-nums">—</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Distance</div>
+            </div>
+            <div class="rounded-md bg-[var(--card)] border border-[var(--border)] px-1.5 py-1.5">
+              <div id="metricTime" class="text-sm font-bold tabular-nums">—</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Walk Time</div>
+            </div>
+            <div class="rounded-md bg-[var(--card)] border border-[var(--border)] px-1.5 py-1.5">
+              <div id="metricFloor" class="text-sm font-bold tabular-nums">—</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Floor</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btnPlayWalk" class="flex-1 px-2.5 py-1.5 rounded-md bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer flex items-center justify-center gap-1.5">
+              <span id="playIcon">▶</span> <span id="playText">Simulate Walk</span>
+            </button>
+            <button id="btnClearRoute" class="px-2.5 py-1.5 rounded-md border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] text-xs font-medium cursor-pointer">Clear</button>
+          </div>
+          <div class="w-full h-1.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div id="walkProgressBar" class="h-full rounded-full bg-[var(--primary)] transition-all duration-100" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-xs font-medium text-[var(--muted-foreground)]">Quick Routes</div>
+          <div id="quickRoutes" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="space-y-1.5">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Step-by-Step Path</h2>
+          <ol id="directionsList" class="space-y-1.5 text-xs"></ol>
+        </div>
+      </div>
+
+      <!-- TAB: CLASSES & WINGS -->
+      <div id="tabRooms" class="hidden flex-1 overflow-y-auto thin-scroll p-3 space-y-3">
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[var(--muted-foreground)]">Select Block</span>
+            <button id="btnOpenFloorFromTab" class="text-xs font-medium text-[var(--link)] hover:underline cursor-pointer">Open 3D Cutaway →</button>
+          </div>
+          <div id="blockFilterChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="space-y-1.5">
+          <span class="text-xs font-medium text-[var(--muted-foreground)]">Filter Floor</span>
+          <div id="floorFilterChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="space-y-1.5">
+          <span class="text-xs font-medium text-[var(--muted-foreground)]">Documented VIIT Rooms</span>
+          <div id="verifiedRoomChips" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div id="roomsList" class="space-y-1.5"></div>
+      </div>
+
+      <div class="border-t border-[var(--border)] px-3 py-2 text-xs text-[var(--muted-foreground)] bg-[var(--background)] shrink-0">
+        Outdoor footprints match Google Maps Satellite (2026). <span class="text-[var(--success)] font-medium">● Doc</span> rooms are publicly documented; wing room numbers marked schematic.
+      </div>
+    </aside>
+
+    <!-- 3D Viewport -->
+    <main class="relative flex-1 min-w-0 h-[540px] lg:h-[calc(100vh-56px)] overflow-hidden bg-[var(--content)]">
+      <canvas id="sceneCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+      <!-- Top-left Stacked Controls + Active Journey Strip -->
+      <div class="absolute top-3 left-3 z-10 flex flex-col items-start gap-2 max-w-[calc(100%-86px)] pointer-events-none">
+        <div id="viewportControls" class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+          <div id="ctrlCampus" class="flex flex-wrap gap-1.5">
+            <button data-preset="hero" class="preset-btn px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel text-xs font-medium hover:border-[var(--primary)] cursor-pointer">3D Orbit</button>
+            <button data-preset="top" class="preset-btn px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel text-xs font-medium hover:border-[var(--primary)] cursor-pointer">Top-Down (Maps)</button>
+            <button data-preset="main" class="preset-btn px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel text-xs font-medium hover:border-[var(--primary)] cursor-pointer">Main Block</button>
+            <button data-preset="newblk" class="preset-btn px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel text-xs font-medium hover:border-[var(--primary)] cursor-pointer">Sagara Block</button>
+            <button data-preset="fit" class="preset-btn px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel text-xs font-medium hover:border-[var(--primary)] cursor-pointer">Fit Route</button>
+          </div>
+
+          <div id="ctrlFloorplan" class="hidden flex flex-wrap items-center gap-1.5">
+            <div class="flex items-center gap-1 p-0.5 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel">
+              <button data-fpblock="main_block" class="fp-block-btn px-2 py-1 rounded text-xs font-semibold cursor-pointer">Main (A–F)</button>
+              <button data-fpblock="new_block" class="fp-block-btn px-2 py-1 rounded text-xs font-medium cursor-pointer">Sagara Block</button>
+              <button data-fpblock="dharithri" class="fp-block-btn px-2 py-1 rounded text-xs font-medium cursor-pointer">Dharithri</button>
+            </div>
+            <div id="fpFloorButtons" class="flex items-center gap-1 p-0.5 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel"></div>
+          </div>
+
+          <div id="ctrlClassroom" class="hidden flex flex-wrap items-center gap-1.5">
+            <div class="flex items-center gap-1 px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel">
+              <button id="btnPrevRoom" class="px-1.5 py-0.5 rounded hover:bg-[var(--secondary)] text-xs font-bold cursor-pointer">‹</button>
+              <span id="crHeaderBadge" class="text-xs font-semibold px-1 max-w-[175px] truncate"></span>
+              <button id="btnNextRoom" class="px-1.5 py-0.5 rounded hover:bg-[var(--secondary)] text-xs font-bold cursor-pointer">›</button>
+            </div>
+            <button data-crpreset="corner" class="cr-preset-btn px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel text-xs font-medium hover:border-[var(--primary)] cursor-pointer">Cutaway</button>
+            <button data-crpreset="door" class="cr-preset-btn px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel text-xs font-medium hover:border-[var(--primary)] cursor-pointer">From Door</button>
+            <button data-crpreset="teacher" class="cr-preset-btn px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel text-xs font-medium hover:border-[var(--primary)] cursor-pointer">Board View</button>
+            <button id="btnWallCut" class="px-2 py-1.5 rounded-md border border-[var(--border)] bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-medium cursor-pointer">Auto Cutaway</button>
+          </div>
+        </div>
+
+        <!-- Floating Direct Path Journey Strip -->
+        <div id="journeyBar" class="hidden pointer-events-auto rounded-lg border border-[var(--border)] bg-[var(--card)]/95 glass-panel shadow-md px-2.5 py-1.5 flex flex-wrap items-center gap-2 text-xs">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="w-4 h-4 rounded-full bg-[var(--success)] text-[var(--primary-foreground)] text-xs font-bold flex items-center justify-center shrink-0">A</span>
+            <span id="jbFrom" class="font-medium truncate max-w-[105px]"></span>
+            <span class="text-[var(--muted-foreground)]">→</span>
+            <span class="w-4 h-4 rounded-full bg-[var(--error)] text-[var(--primary-foreground)] text-xs font-bold flex items-center justify-center shrink-0">B</span>
+            <span id="jbTo" class="font-semibold truncate max-w-[165px]"></span>
+            <span id="jbMeta" class="text-[var(--muted-foreground)] hidden sm:inline tabular-nums"></span>
+          </div>
+          <div class="flex items-center gap-1 border-l border-[var(--border)] pl-2">
+            <button data-stage="campus" class="jb-stage px-2 py-0.5 rounded text-xs font-medium border border-[var(--border)] cursor-pointer">1. Campus</button>
+            <button data-stage="floorplan" class="jb-stage px-2 py-0.5 rounded text-xs font-medium border border-[var(--border)] cursor-pointer">2. Floor</button>
+            <button data-stage="classroom" class="jb-stage px-2 py-0.5 rounded text-xs font-medium border border-[var(--border)] cursor-pointer">3. Class</button>
+            <button id="btnPlayFullTour" class="px-2 py-0.5 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">▶ Full Path</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-right Compass -->
+      <div class="absolute top-3 right-3 z-10">
+        <div class="w-11 h-11 rounded-full border border-[var(--border)] bg-[var(--card)]/90 glass-panel flex items-center justify-center relative shadow-sm" title="Compass (North Up matches Google Maps)">
+          <svg id="compassNeedle" viewBox="0 0 40 40" class="w-8 h-8">
+            <polygon points="20,4 24,20 20,17 16,20" fill="var(--error)" />
+            <polygon points="20,36 24,20 20,23 16,20" fill="var(--muted-foreground)" opacity="0.6" />
+            <circle cx="20" cy="20" r="2.2" fill="var(--foreground)" />
+          </svg>
+          <span id="compassN" class="absolute text-xs font-bold text-[var(--error)] pointer-events-none" style="line-height: 1;">N</span>
+        </div>
+      </div>
+
+      <!-- Right Zoom/Rotate buttons -->
+      <div class="absolute right-3 bottom-14 z-10 flex flex-col gap-1">
+        <button id="btnZoomIn" class="w-9 h-9 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel text-sm font-bold hover:border-[var(--primary)] cursor-pointer">+</button>
+        <button id="btnZoomOut" class="w-9 h-9 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel text-sm font-bold hover:border-[var(--primary)] cursor-pointer">−</button>
+        <button id="btnRotLeft" class="w-9 h-9 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel text-xs font-bold hover:border-[var(--primary)] cursor-pointer">↺</button>
+        <button id="btnRotRight" class="w-9 h-9 rounded-md border border-[var(--border)] bg-[var(--card)]/90 glass-panel text-xs font-bold hover:border-[var(--primary)] cursor-pointer">↻</button>
+      </div>
+
+      <!-- Bottom-left Inspector Card -->
+      <div id="inspectorCard" class="hidden absolute bottom-3 left-3 z-20 w-[310px] max-w-[calc(100%-70px)] rounded-lg border border-[var(--border)] bg-[var(--card)]/95 glass-panel shadow-xl p-3 space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span id="inspBadge" class="text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium"></span>
+              <span id="inspVerified" class="hidden text-xs px-1.5 py-0.5 rounded border border-[var(--success)]/40 text-[var(--success)] font-medium">Google Maps / Doc</span>
+            </div>
+            <h3 id="inspTitle" class="text-sm font-semibold mt-1 leading-snug"></h3>
+          </div>
+          <button id="btnCloseInsp" class="text-xs px-1.5 py-0.5 rounded text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">✕</button>
+        </div>
+        <p id="inspMeta" class="text-xs text-[var(--muted-foreground)] font-medium"></p>
+        <p id="inspDesc" class="text-xs text-[var(--muted-foreground)] leading-relaxed"></p>
+        <div id="inspActions" class="flex flex-wrap gap-1.5 pt-0.5"></div>
+      </div>
+
+      <!-- Bottom Hint Pill -->
+      <div class="absolute bottom-3 right-3 z-10 hidden sm:flex items-center gap-2.5 px-3 py-1.5 rounded-full border border-[var(--border)] bg-[var(--card)]/85 glass-panel text-xs text-[var(--muted-foreground)]">
+        <span id="hintText">North Up matches Google Maps · Click block or room</span>
+      </div>
+
+      <div id="hoverTooltip" class="hidden absolute z-30 pointer-events-none px-2.5 py-1.5 rounded-md border border-[var(--border)] bg-[var(--card)]/95 text-xs shadow-md whitespace-nowrap"></div>
+    </main>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. REAL GOOGLE MAPS–ALIGNED VIIT DUVVADA CAMPUS DATA
+  // Center pin: 17.710137° N, 83.1656745° E
+  // Orientation: +X = East, -X = West, +Z = South (Railway/Main Gate), -Z = North
+  // Scale: ~1 unit = 1 meter (canvas spans x:[-168,168], z:[-148,142])
+  // =========================================================================
+  const FLOOR_NAMES = ['Ground Floor', '1st Floor', '2nd Floor', '3rd Floor', '4th Floor', '5th Floor'];
+  const FLOOR_SHORT = ['G', '1F', '2F', '3F', '4F', '5F'];
+
+  const ROOM_TYPES = {
+    lecture:        { label: 'Classroom',           color: '#788B62' },
+    comp_lab:       { label: 'Computer / COE Lab',  color: '#657B55' },
+    maker_lab:      { label: 'Engg. / Maker Lab',   color: '#8F9B7B' },
+    library:        { label: 'Library',             color: '#C97957' },
+    auditorium:     { label: 'Seminar / Hall',      color: '#D9B58B' },
+    boardroom:      { label: 'Admin / Dept Office', color: '#594F43' },
+    staffroom:      { label: 'Staff Room',          color: '#7C6A52' },
+    washroom_men:   { label: "Men's Washroom",      color: '#6E8570' },
+    washroom_women: { label: "Women's Washroom",    color: '#C4846B' },
+  };
+
+  // All real POIs & blocks observed directly on Google Maps Satellite + Default Map!
+  const BLOCKS = [
+    { id: 'main_block', name: 'VIIT Main Block (Wings A–F)', short: 'Main Block', cat: 'academic', node: 'n_mb_sw', pin: [24, 28, 28], hasFloorplan: true, verified: true,
+      desc: 'Iconic star/radial rotunda block with rooftop solar panel arrays and 6 wings (A–F) — G + 4F on Wings A, C, D, E, F and G + 5F on Wing B (NW). Includes Wing A Staff Room (A-12, 1F), Wing C Men\'s Washroom (C-02, G), Women\'s Washroom (C-03, G), Administration Room (C-12, 1F), Vignan Dhara Library (C-20, 2F) & AKCNB Hall (C-31, 3F), Wing D Mechanical Dept (D-01) & D-Wing Library (D-22, 2F), and Wing E CSE Dept & AICTE IDEA Lab (E-02).' },
+    { id: 'new_block', name: 'Sagara Block (L-Shaped)', short: 'Sagara Block', cat: 'academic', node: 'n_nb_door', pin: [46, 28, -86], hasFloorplan: true, verified: true,
+      desc: 'Large multi-story L-shaped academic block (Sagara Block) directly north of the Main Block and immediately east of the Play Ground. Main entry is from the SA side.' },
+    { id: 'dharithri', name: 'VIIT Darithri Block', short: 'Dharithri Block', cat: 'academic', node: 'n_dh_door', pin: [-110, 25, 0], hasFloorplan: true, verified: true,
+      desc: 'Long 5-story (G + 4F) north–south block located directly WEST of the Main Ground with center entrance. Rooms on the North side start with DB and rooms on the South side start with DA.' },
+    { id: 'mech_labs', name: 'Mechanical Labs', short: 'Mechanical Labs', cat: 'academic', node: 'n_mech_labs', pin: [-116, 13, 48], verified: true,
+      desc: 'Mechanical engineering workshop and laboratories located directly beside the south side of VIIT Darithri Block.' },
+    { id: 'bsh_dept', name: "Vignan's BS&H Department", short: 'BS&H Dept', cat: 'academic', node: 'n_bsh_door', pin: [-126, 17, 16], verified: true,
+      desc: 'Attached directly to the west/southwest side of VIIT Darithri Block (labeled "Vignan\'s BS&H department" on Google Maps).' },
+    { id: 'vipt', name: 'Vignan Institute (VIPT / Pharmacy)', short: 'VIPT / Pharmacy', cat: 'academic', node: 'n_vipt_door', pin: [-104, 18, -90], verified: true,
+      desc: 'Northwest campus block labeled "VIGNAN INSTITUTE OF..." on Google Maps, opening eastward onto the NW lawn and north of the Main Ground.' },
+    { id: 'food_bite', name: 'Food Bite Canteen', short: 'Food Bite Canteen', cat: 'facility', node: 'n_food_bite', pin: [65, 11, -6], verified: true,
+      desc: 'Campus canteen located immediately beside Main Block (D-Wing / Mechanical Dept), between Wing D and College Bus Parking.' },
+    { id: 'canteen', name: 'Annaporna Canteen (C-Shaped)', short: 'Annaporna Canteen', cat: 'facility', node: 'n_canteen_door', pin: [-12, 11, -22], verified: true,
+      desc: 'Distinctive C-shaped curved cream building positioned immediately northwest of the Main Block and northeast of the Main Ground.' },
+    { id: 'bus_park', name: 'College Bus Parking Bay', short: 'Bus Parking', cat: 'facility', node: 'n_bus', pin: [92, 9, 6], verified: true,
+      desc: 'East/northeast paved bay where yellow Vignan college buses park (clearly visible in satellite imagery east of Main Block).' },
+    { id: 'students_parking', name: "Vignan's Students Parking (P)", short: 'Students Parking', cat: 'facility', node: 'n_sp_entry', pin: [6, 8, 102], verified: true,
+      desc: 'Main student vehicle parking lot at the south edge of campus just west of the Main Gate and south of the courts.' },
+    { id: 'auto_stand', name: 'Main Gate', short: 'Main Gate', cat: 'landmark', node: 'n_gate', pin: [42, 11, 118], verified: true,
+      desc: 'Primary southern campus entrance (Main Gate) along the angled Duvvada Road and railway corridor.' },
+    { id: 'back_gate', name: 'Back Gate', short: 'Back Gate', cat: 'landmark', node: 'n_back_gate', pin: [102, 11, -84], verified: true,
+      desc: 'Secondary eastern campus entrance (Back Gate) located directly on the east side of Sagara Block.' },
+    { id: 'oval_ground', name: 'Main Ground (Cricket & Track)', short: 'Main Ground', cat: 'sports', node: 'n_oval_e', pin: [-62, 8, 16], verified: true,
+      desc: 'Large north–south athletic & cricket Main Ground sitting between VIIT Darithri Block (west) and Main Block (east).' },
+    { id: 'play_ground', name: 'Play Ground & Kabaddi Court', short: 'Play Ground', cat: 'sports', node: 'n_pg_s', pin: [0, 8, -82], verified: true,
+      desc: 'Open rectangular sports ground directly west of Sagara Block and north of the Central E–W Avenue.' },
+    { id: 'courts', name: 'Basketball & Sports Courts', short: 'Sports Courts', cat: 'sports', node: 'n_courts', pin: [44, 7, 86], verified: true,
+      desc: 'Cluster of red/blue outdoor basketball and volleyball courts immediately southeast of the Main Block, beside Students Parking.' },
+    { id: 'cricket_nets', name: 'Vignan Cricket Nets', short: 'Cricket Nets', cat: 'sports', node: 'n_nets', pin: [-110, 7, -50], verified: true,
+      desc: 'Practice cricket nets situated north of Darithri Block / south of VIPT along the west road.' },
+    { id: 'park', name: 'Girls Hostel', short: 'Girls Hostel', cat: 'facility', node: 'n_park', pin: [-102, 14, -130], verified: true,
+      desc: 'Campus Girls Hostel located at the northwest edge of the campus beside VIPT.' },
+    { id: 'school', name: 'Vignan School', short: 'Vignan School', cat: 'landmark', node: 'n_school', pin: [132, 17, 38], verified: true,
+      desc: 'Distinctive U-shaped courtyard school building (Vignan School) immediately east of the East Campus Road.' },
+  ];
+
+  // Accurate Wing-Based Room Directory!
+  // Main Block uses 6 wings (A–F), 6 rooms per wing per floor (4 floors: G, 1F, 2F, 3F = 144 rooms)
+  const MB_WING_RECT = (w, i) => {
+    const isEast = (w === 'D' || w === 'E' || w === 'F');
+    const x1 = isEast ? 4 + i * 10 : -64 + i * 10;
+    const z1 = (w === 'B' || w === 'D') ? -38 : (w === 'C' || w === 'F') ? -12 : 14;
+    return [x1, x1 + 10, z1, z1 + 12];
+  };
+  const MB_WING_CORR_Z = w => (w === 'B' || w === 'D') ? -23 : (w === 'C' || w === 'F') ? 3 : 29;
+  const ROOMS = [
+    // ---- MAIN BLOCK (6 Wings A–F, 4 Floors — custom/documented rooms; remaining slots auto-filled to 6/wing/floor!) ----
+    // Ground Floor (0)
+    { id: 'mb_a01', code: 'A-01', name: 'Principal & Admin Office', block: 'main_block', wing: 'A', floor: 0, type: 'boardroom', rect: MB_WING_RECT('A', 0), side: 'S', capacity: 16, dept: 'Administration', verified: true, desc: 'Main Block A-Wing ground floor — Principal cabin, admissions & administrative desk.' },
+    { id: 'mb_a03', code: 'A-03', name: 'Adv. Metal Forming & Acoustics Lab', block: 'main_block', wing: 'A', floor: 0, type: 'maker_lab', rect: MB_WING_RECT('A', 2), side: 'S', capacity: 40, dept: 'Mechanical Engg.', verified: true, desc: 'Documented Room A-03 in Main Block. Advanced Metal Forming Lab and Vibration & Acoustics Lab.' },
+    { id: 'mb_b01', code: 'B-01', name: 'EEE Machines & Drives Lab', block: 'main_block', wing: 'B', floor: 0, type: 'maker_lab', rect: MB_WING_RECT('B', 0), side: 'S', capacity: 38, dept: 'EEE', verified: false, desc: 'Schematic ground-floor slot in NW B-Wing facing the Main Ground.' },
+    { id: 'mb_c01', code: 'C-01', name: 'Central Rotunda Lobby & Exam Cell', block: 'main_block', wing: 'C', floor: 0, type: 'boardroom', rect: MB_WING_RECT('C', 0), side: 'S', capacity: 20, dept: 'Autonomous / Lobby', verified: false, desc: 'Central spine connecting all 6 wings (A–F) around the lobby.' },
+    { id: 'mb_c02', code: 'C-02', name: "Men's Washroom", block: 'main_block', wing: 'C', floor: 0, type: 'washroom_men', rect: MB_WING_RECT('C', 1), side: 'S', capacity: 12, dept: 'Facilities / Restroom', verified: true, desc: "Main Block C-Wing Ground Floor Men's Washroom (replaced classroom C-02)." },
+    { id: 'mb_c03', code: 'C-03', name: "Women's Washroom", block: 'main_block', wing: 'C', floor: 0, type: 'washroom_women', rect: MB_WING_RECT('C', 2), side: 'S', capacity: 12, dept: 'Facilities / Restroom', verified: true, desc: "Main Block C-Wing Ground Floor Women's Washroom (replaced classroom C-03)." },
+    { id: 'mb_d01', code: 'D-01', name: 'Mechanical Dept Office & CAD', block: 'main_block', wing: 'D', floor: 0, type: 'boardroom', rect: MB_WING_RECT('D', 0), side: 'S', capacity: 18, dept: 'Mechanical Dept', verified: true, desc: 'NE D-Wing labeled "Vignan Mechanical Department" on Google Maps.' },
+    { id: 'mb_e02', code: 'E-02', name: 'AICTE IDEA Lab (VIIT)', block: 'main_block', wing: 'E', floor: 0, type: 'maker_lab', rect: MB_WING_RECT('E', 1), side: 'S', capacity: 48, dept: 'Innovation / COE', verified: true, desc: 'Documented Room E-02 in Main Block SE wing — prototyping, 3D printing, CNC & IoT hub.' },
+
+    // 1st Floor (1)
+    { id: 'mb_a11', code: 'A-11', name: 'ECE-A Classroom (2nd Yr)', block: 'main_block', wing: 'A', floor: 1, type: 'lecture', rect: MB_WING_RECT('A', 0), side: 'S', capacity: 66, dept: 'ECE', verified: false, desc: 'SW A-Wing 1st floor lecture hall (schematic room placement).' },
+    { id: 'mb_a12', code: 'A-12', name: 'Faculty Staff Room', block: 'main_block', wing: 'A', floor: 1, type: 'staffroom', rect: MB_WING_RECT('A', 1), side: 'S', capacity: 24, dept: 'Faculty Staffroom', verified: true, desc: 'Main Block A-Wing 1st Floor Faculty Staff Room (replaced classroom A-12).' },
+    { id: 'mb_b11', code: 'B-11', name: 'ECE-B Classroom (2nd Yr)', block: 'main_block', wing: 'B', floor: 1, type: 'lecture', rect: MB_WING_RECT('B', 0), side: 'S', capacity: 66, dept: 'ECE', verified: false, desc: 'NW B-Wing 1st floor smart classroom overlooking the Main Ground.' },
+    { id: 'mb_c11', code: 'C-11', name: 'Main Block Placement Cell', block: 'main_block', wing: 'C', floor: 1, type: 'boardroom', rect: MB_WING_RECT('C', 0), side: 'S', capacity: 28, dept: 'Training & Placement', verified: false, desc: 'Central hub office for CRT & recruiter interviews (schematic slot).' },
+    { id: 'mb_c12', code: 'C-12', name: 'Administration Room', block: 'main_block', wing: 'C', floor: 1, type: 'boardroom', rect: MB_WING_RECT('C', 1), side: 'S', capacity: 24, dept: 'Administration', verified: true, desc: 'Main Block C-Wing 1st Floor Administration Room — academic records, admissions & office counter.' },
+    { id: 'mb_d11', code: 'D-11', name: 'ME Classroom (3rd Yr)', block: 'main_block', wing: 'D', floor: 1, type: 'lecture', rect: MB_WING_RECT('D', 0), side: 'S', capacity: 60, dept: 'Mechanical', verified: false, desc: 'NE D-Wing Mechanical classroom (schematic slot).' },
+    { id: 'mb_e11', code: 'E-11', name: 'CSE-A Classroom (2nd Yr)', block: 'main_block', wing: 'E', floor: 1, type: 'lecture', rect: MB_WING_RECT('E', 0), side: 'S', capacity: 66, dept: 'CSE', verified: false, desc: 'SE E-Wing CSE department classroom (schematic slot).' },
+
+    // 2nd Floor (2) — A-22, Vignan Dhara Central Library & D-Wing Library!
+    { id: 'mb_a22', code: 'A-22', name: 'Dassault 3D Experience COE', block: 'main_block', wing: 'A', floor: 2, type: 'comp_lab', rect: MB_WING_RECT('A', 1), side: 'S', capacity: 60, dept: 'COE / Mech & CSE', verified: true, desc: 'Documented Room A-22 in Main Block. Specialized Dassault Systems 3D Experience Center of Excellence.' },
+    { id: 'mb_lib', code: 'C-20', name: 'Vignan Dhara Central Library', block: 'main_block', wing: 'C', floor: 2, type: 'library', rect: MB_WING_RECT('C', 0), side: 'S', capacity: 180, dept: 'Central Library', verified: true, desc: 'Documented Main Block 2nd-floor central library with reading halls, AV room, and ~60-system digital section.' },
+    { id: 'mb_d21', code: 'D-21', name: 'CAD / CAM Simulation Lab', block: 'main_block', wing: 'D', floor: 2, type: 'comp_lab', rect: MB_WING_RECT('D', 0), side: 'S', capacity: 60, dept: 'Mechanical', verified: false, desc: 'NE D-Wing CAD/FEA workstation lab (schematic slot).' },
+    { id: 'mb_d22', code: 'D-22', name: 'Library (D-Wing, 2nd Floor)', block: 'main_block', wing: 'D', floor: 2, type: 'library', rect: MB_WING_RECT('D', 1), side: 'S', capacity: 120, dept: 'Library / Reading Hall', verified: true, desc: 'Main Block D-Wing 2nd Floor Library — bookshelves, quiet reading tables & department reference section.' },
+    { id: 'mb_e21', code: 'E-21', name: 'CSE Coding & DBMS Lab', block: 'main_block', wing: 'E', floor: 2, type: 'comp_lab', rect: MB_WING_RECT('E', 0), side: 'S', capacity: 66, dept: 'CSE', verified: false, desc: 'SE E-Wing high-density computer programming lab (schematic slot).' },
+
+    // 3rd Floor (3)
+    { id: 'mb_a31', code: 'A-31', name: 'EEE / ECE Seminar Room', block: 'main_block', wing: 'A', floor: 3, type: 'auditorium', rect: MB_WING_RECT('A', 0), side: 'S', capacity: 120, dept: 'ECE / EEE', verified: false, desc: 'A-Wing top-floor seminar room (schematic slot).' },
+    { id: 'mb_c31', code: 'C-31', name: 'AKCNB / Central Seminar Hall', block: 'main_block', wing: 'C', floor: 3, type: 'auditorium', rect: MB_WING_RECT('C', 0), side: 'S', capacity: 220, dept: 'Central Events', verified: true, desc: 'Multi-purpose institutional hall for technical symposiums, reviews & committee sessions.' },
+    { id: 'mb_e31', code: 'E-31', name: 'CSE Final-Yr Project Lab', block: 'main_block', wing: 'E', floor: 3, type: 'comp_lab', rect: MB_WING_RECT('E', 0), side: 'S', capacity: 60, dept: 'CSE / Cloud', verified: false, desc: 'SE E-Wing top-floor lab (schematic slot).' },
+
+    // ---- SAGARA BLOCK (L-Shaped, North-Center, 5 Floors — SA: 4 North + 4 South, SB: 4 East + 4 West per floor!) ----
+    // Ground Floor (0) — SA North (-Z)
+    { id: 'nb_01',   code: 'SA-01', name: 'Sagara Block Main Lobby & Reception', block: 'new_block', wing: 'SA', floor: 0, type: 'boardroom', rect: [-42, -30, -26, -16], side: 'N', capacity: 30, dept: 'Sagara Block Admin', verified: true, desc: 'Ground-floor entrance lobby of Sagara Block (SA North side).' },
+    { id: 'nb_sa02', code: 'SA-02', name: 'SA Ground Classroom 1', block: 'new_block', wing: 'SA', floor: 0, type: 'lecture', rect: [-30, -18, -26, -16], side: 'N', capacity: 66, dept: 'AI & DS', verified: false, desc: 'Sagara Block ground floor SA North side classroom (schematic).' },
+    { id: 'nb_sa03', code: 'SA-03', name: 'SA Ground Classroom 2', block: 'new_block', wing: 'SA', floor: 0, type: 'lecture', rect: [-18, -6, -26, -16], side: 'N', capacity: 66, dept: 'AI & DS', verified: false, desc: 'Sagara Block ground floor SA North side classroom (schematic).' },
+    { id: 'nb_sa04', code: 'SA-04', name: 'SA Ground Classroom 3', block: 'new_block', wing: 'SA', floor: 0, type: 'lecture', rect: [-6, 6, -26, -16], side: 'N', capacity: 66, dept: 'CSE (AI)', verified: false, desc: 'Sagara Block ground floor SA North side classroom (schematic).' },
+    // Ground Floor (0) — SA South (+Z)
+    { id: 'nb_sa05', code: 'SA-05', name: 'SA Ground Classroom 4', block: 'new_block', wing: 'SA', floor: 0, type: 'lecture', rect: [-42, -30, -8, 2], side: 'S', capacity: 66, dept: 'AI & DS', verified: false, desc: 'Sagara Block ground floor SA South side classroom (schematic).' },
+    { id: 'nb_sa06', code: 'SA-06', name: 'SA Ground Classroom 5', block: 'new_block', wing: 'SA', floor: 0, type: 'lecture', rect: [-30, -18, -8, 2], side: 'S', capacity: 66, dept: 'CSE (DS)', verified: false, desc: 'Sagara Block ground floor SA South side classroom (schematic).' },
+    { id: 'nb_sa07', code: 'SA-07', name: 'SA Ground Classroom 6', block: 'new_block', wing: 'SA', floor: 0, type: 'lecture', rect: [-18, -6, -8, 2], side: 'S', capacity: 66, dept: 'CSE (DS)', verified: false, desc: 'Sagara Block ground floor SA South side classroom (schematic).' },
+    { id: 'nb_sa08', code: 'SA-08', name: 'SA Ground Classroom 7', block: 'new_block', wing: 'SA', floor: 0, type: 'lecture', rect: [-6, 6, -8, 2], side: 'S', capacity: 66, dept: 'CSE (AI)', verified: false, desc: 'Sagara Block ground floor SA South side classroom (schematic).' },
+    // Ground Floor (0) — SB East (+X)
+    { id: 'nb_sb01', code: 'SB-01', name: 'SB Ground Classroom 1', block: 'new_block', wing: 'SB', floor: 0, type: 'lecture', rect: [29, 39, 2, 13], side: 'E', capacity: 66, dept: 'CSE / AI & DS', verified: false, desc: 'Sagara Block ground floor SB East side classroom (schematic).' },
+    { id: 'nb_02',   code: 'SB-02', name: 'Smart Computing Center (G)', block: 'new_block', wing: 'SB', floor: 0, type: 'comp_lab', rect: [29, 39, 13, 24], side: 'E', capacity: 72, dept: 'CSE / AI & DS', verified: false, desc: 'Air-conditioned desktop lab in Sagara Block SB East side (schematic).' },
+    { id: 'nb_sb03', code: 'SB-03', name: 'SB Ground Classroom 2', block: 'new_block', wing: 'SB', floor: 0, type: 'lecture', rect: [29, 39, 24, 35], side: 'E', capacity: 66, dept: 'CSE / AI & DS', verified: false, desc: 'Sagara Block ground floor SB East side classroom (schematic).' },
+    { id: 'nb_sb04', code: 'SB-04', name: 'SB Ground Classroom 3', block: 'new_block', wing: 'SB', floor: 0, type: 'lecture', rect: [29, 39, 35, 46], side: 'E', capacity: 66, dept: 'CSE / AI & DS', verified: false, desc: 'Sagara Block ground floor SB East side classroom (schematic).' },
+    // Ground Floor (0) — SB West (-X)
+    { id: 'nb_sb05', code: 'SB-05', name: 'SB Ground Classroom 4', block: 'new_block', wing: 'SB', floor: 0, type: 'lecture', rect: [11, 21, 2, 13], side: 'W', capacity: 66, dept: 'CSE / AI & DS', verified: false, desc: 'Sagara Block ground floor SB West side classroom (schematic).' },
+    { id: 'nb_sb06', code: 'SB-06', name: 'SB Ground Classroom 5', block: 'new_block', wing: 'SB', floor: 0, type: 'lecture', rect: [11, 21, 13, 24], side: 'W', capacity: 66, dept: 'CSE / AI & DS', verified: false, desc: 'Sagara Block ground floor SB West side classroom (schematic).' },
+    { id: 'nb_sb07', code: 'SB-07', name: 'SB Ground Classroom 6', block: 'new_block', wing: 'SB', floor: 0, type: 'lecture', rect: [11, 21, 24, 35], side: 'W', capacity: 66, dept: 'CSE / AI & DS', verified: false, desc: 'Sagara Block ground floor SB West side classroom (schematic).' },
+    { id: 'nb_sb08', code: 'SB-08', name: 'SB Ground Classroom 7', block: 'new_block', wing: 'SB', floor: 0, type: 'lecture', rect: [11, 21, 35, 46], side: 'W', capacity: 66, dept: 'CSE / AI & DS', verified: false, desc: 'Sagara Block ground floor SB West side classroom (schematic).' },
+
+    // 1st Floor (1) — SA North (-Z)
+    { id: 'nb_11',   code: 'SA-11', name: 'AI & DS Classroom A', block: 'new_block', wing: 'SA', floor: 1, type: 'lecture', rect: [-42, -30, -26, -16], side: 'N', capacity: 66, dept: 'AI & DS', verified: false, desc: 'Digital-board AC smart classroom in Sagara Block SA North side 1st floor (schematic).' },
+    { id: 'nb_sa12', code: 'SA-12', name: 'AI & DS Classroom B', block: 'new_block', wing: 'SA', floor: 1, type: 'lecture', rect: [-30, -18, -26, -16], side: 'N', capacity: 66, dept: 'AI & DS', verified: false, desc: 'Sagara Block 1st floor SA North side classroom (schematic).' },
+    { id: 'nb_sa13', code: 'SA-13', name: 'AI & DS Classroom C', block: 'new_block', wing: 'SA', floor: 1, type: 'lecture', rect: [-18, -6, -26, -16], side: 'N', capacity: 66, dept: 'AI & DS', verified: false, desc: 'Sagara Block 1st floor SA North side classroom (schematic).' },
+    { id: 'nb_sa14', code: 'SA-14', name: 'AI & DS Classroom D', block: 'new_block', wing: 'SA', floor: 1, type: 'lecture', rect: [-6, 6, -26, -16], side: 'N', capacity: 66, dept: 'AI & DS', verified: false, desc: 'Sagara Block 1st floor SA North side classroom (schematic).' },
+    // 1st Floor (1) — SA South (+Z)
+    { id: 'nb_sa15', code: 'SA-15', name: 'CSE (AI) Classroom A', block: 'new_block', wing: 'SA', floor: 1, type: 'lecture', rect: [-42, -30, -8, 2], side: 'S', capacity: 66, dept: 'CSE (AI)', verified: false, desc: 'Sagara Block 1st floor SA South side classroom (schematic).' },
+    { id: 'nb_sa16', code: 'SA-16', name: 'CSE (AI) Classroom B', block: 'new_block', wing: 'SA', floor: 1, type: 'lecture', rect: [-30, -18, -8, 2], side: 'S', capacity: 66, dept: 'CSE (AI)', verified: false, desc: 'Sagara Block 1st floor SA South side classroom (schematic).' },
+    { id: 'nb_sa17', code: 'SA-17', name: 'CSE (AI) Classroom C', block: 'new_block', wing: 'SA', floor: 1, type: 'lecture', rect: [-18, -6, -8, 2], side: 'S', capacity: 66, dept: 'CSE (AI)', verified: false, desc: 'Sagara Block 1st floor SA South side classroom (schematic).' },
+    { id: 'nb_sa18', code: 'SA-18', name: 'CSE (AI) Classroom D', block: 'new_block', wing: 'SA', floor: 1, type: 'lecture', rect: [-6, 6, -8, 2], side: 'S', capacity: 66, dept: 'CSE (AI)', verified: false, desc: 'Sagara Block 1st floor SA South side classroom (schematic).' },
+    // 1st Floor (1) — SB East (+X)
+    { id: 'nb_sb11', code: 'SB-11', name: 'SB 1st Fl Classroom 1', block: 'new_block', wing: 'SB', floor: 1, type: 'lecture', rect: [29, 39, 2, 13], side: 'E', capacity: 66, dept: 'CSE (AI)', verified: false, desc: 'Sagara Block 1st floor SB East side classroom (schematic).' },
+    { id: 'nb_12',   code: 'SB-12', name: 'CSE (AI) Lab — Sagara Block', block: 'new_block', wing: 'SB', floor: 1, type: 'comp_lab', rect: [29, 39, 13, 24], side: 'E', capacity: 72, dept: 'CSE (AI)', verified: false, desc: 'Modern computing lab in Sagara Block SB East side (schematic).' },
+    { id: 'nb_sb13', code: 'SB-13', name: 'SB 1st Fl Classroom 2', block: 'new_block', wing: 'SB', floor: 1, type: 'lecture', rect: [29, 39, 24, 35], side: 'E', capacity: 66, dept: 'CSE (AI)', verified: false, desc: 'Sagara Block 1st floor SB East side classroom (schematic).' },
+    { id: 'nb_sb14', code: 'SB-14', name: 'SB 1st Fl Classroom 3', block: 'new_block', wing: 'SB', floor: 1, type: 'lecture', rect: [29, 39, 35, 46], side: 'E', capacity: 66, dept: 'CSE (AI)', verified: false, desc: 'Sagara Block 1st floor SB East side classroom (schematic).' },
+    // 1st Floor (1) — SB West (-X)
+    { id: 'nb_sb15', code: 'SB-15', name: 'SB 1st Fl Classroom 4', block: 'new_block', wing: 'SB', floor: 1, type: 'lecture', rect: [11, 21, 2, 13], side: 'W', capacity: 66, dept: 'CSE (DS)', verified: false, desc: 'Sagara Block 1st floor SB West side classroom (schematic).' },
+    { id: 'nb_sb16', code: 'SB-16', name: 'SB 1st Fl Classroom 5', block: 'new_block', wing: 'SB', floor: 1, type: 'lecture', rect: [11, 21, 13, 24], side: 'W', capacity: 66, dept: 'CSE (DS)', verified: false, desc: 'Sagara Block 1st floor SB West side classroom (schematic).' },
+    { id: 'nb_sb17', code: 'SB-17', name: 'SB 1st Fl Classroom 6', block: 'new_block', wing: 'SB', floor: 1, type: 'lecture', rect: [11, 21, 24, 35], side: 'W', capacity: 66, dept: 'CSE (DS)', verified: false, desc: 'Sagara Block 1st floor SB West side classroom (schematic).' },
+    { id: 'nb_sb18', code: 'SB-18', name: 'SB 1st Fl Classroom 7', block: 'new_block', wing: 'SB', floor: 1, type: 'lecture', rect: [11, 21, 35, 46], side: 'W', capacity: 66, dept: 'CSE (DS)', verified: false, desc: 'Sagara Block 1st floor SB West side classroom (schematic).' },
+
+    // 2nd Floor (2) — SA North (-Z)
+    { id: 'nb_21',   code: 'SA-21', name: 'CSE (Data Science) Classroom', block: 'new_block', wing: 'SA', floor: 2, type: 'lecture', rect: [-42, -30, -26, -16], side: 'N', capacity: 66, dept: 'CSE (DS)', verified: false, desc: '2nd-floor smart classroom in Sagara Block SA North side (schematic).' },
+    { id: 'nb_sa22', code: 'SA-22', name: 'CSE (DS) Classroom B', block: 'new_block', wing: 'SA', floor: 2, type: 'lecture', rect: [-30, -18, -26, -16], side: 'N', capacity: 66, dept: 'CSE (DS)', verified: false, desc: 'Sagara Block 2nd floor SA North side classroom (schematic).' },
+    { id: 'nb_sa23', code: 'SA-23', name: 'CSE (DS) Classroom C', block: 'new_block', wing: 'SA', floor: 2, type: 'lecture', rect: [-18, -6, -26, -16], side: 'N', capacity: 66, dept: 'CSE (DS)', verified: false, desc: 'Sagara Block 2nd floor SA North side classroom (schematic).' },
+    { id: 'nb_sa24', code: 'SA-24', name: 'CSE (DS) Classroom D', block: 'new_block', wing: 'SA', floor: 2, type: 'lecture', rect: [-6, 6, -26, -16], side: 'N', capacity: 66, dept: 'CSE (DS)', verified: false, desc: 'Sagara Block 2nd floor SA North side classroom (schematic).' },
+    // 2nd Floor (2) — SA South (+Z)
+    { id: 'nb_sa25', code: 'SA-25', name: 'AI & ML Classroom A', block: 'new_block', wing: 'SA', floor: 2, type: 'lecture', rect: [-42, -30, -8, 2], side: 'S', capacity: 66, dept: 'AI & ML', verified: false, desc: 'Sagara Block 2nd floor SA South side classroom (schematic).' },
+    { id: 'nb_sa26', code: 'SA-26', name: 'AI & ML Classroom B', block: 'new_block', wing: 'SA', floor: 2, type: 'lecture', rect: [-30, -18, -8, 2], side: 'S', capacity: 66, dept: 'AI & ML', verified: false, desc: 'Sagara Block 2nd floor SA South side classroom (schematic).' },
+    { id: 'nb_sa27', code: 'SA-27', name: 'AI & ML Classroom C', block: 'new_block', wing: 'SA', floor: 2, type: 'lecture', rect: [-18, -6, -8, 2], side: 'S', capacity: 66, dept: 'AI & ML', verified: false, desc: 'Sagara Block 2nd floor SA South side classroom (schematic).' },
+    { id: 'nb_sa28', code: 'SA-28', name: 'AI & ML Classroom D', block: 'new_block', wing: 'SA', floor: 2, type: 'lecture', rect: [-6, 6, -8, 2], side: 'S', capacity: 66, dept: 'AI & ML', verified: false, desc: 'Sagara Block 2nd floor SA South side classroom (schematic).' },
+    // 2nd Floor (2) — SB East (+X)
+    { id: 'nb_sb21', code: 'SB-21', name: 'SB 2nd Fl Classroom 1', block: 'new_block', wing: 'SB', floor: 2, type: 'lecture', rect: [29, 39, 2, 13], side: 'E', capacity: 66, dept: 'AI & ML', verified: false, desc: 'Sagara Block 2nd floor SB East side classroom (schematic).' },
+    { id: 'nb_22',   code: 'SB-22', name: 'AI / ML GPU Research Lab', block: 'new_block', wing: 'SB', floor: 2, type: 'comp_lab', rect: [29, 39, 13, 24], side: 'E', capacity: 64, dept: 'AI & ML', verified: false, desc: 'High-performance workstation lab in Sagara Block SB East side (schematic).' },
+    { id: 'nb_sb23', code: 'SB-23', name: 'SB 2nd Fl Classroom 2', block: 'new_block', wing: 'SB', floor: 2, type: 'lecture', rect: [29, 39, 24, 35], side: 'E', capacity: 66, dept: 'AI & ML', verified: false, desc: 'Sagara Block 2nd floor SB East side classroom (schematic).' },
+    { id: 'nb_sb24', code: 'SB-24', name: 'SB 2nd Fl Classroom 3', block: 'new_block', wing: 'SB', floor: 2, type: 'lecture', rect: [29, 39, 35, 46], side: 'E', capacity: 66, dept: 'AI & ML', verified: false, desc: 'Sagara Block 2nd floor SB East side classroom (schematic).' },
+    // 2nd Floor (2) — SB West (-X)
+    { id: 'nb_sb25', code: 'SB-25', name: 'SB 2nd Fl Classroom 4', block: 'new_block', wing: 'SB', floor: 2, type: 'lecture', rect: [11, 21, 2, 13], side: 'W', capacity: 66, dept: 'CSE (DS)', verified: false, desc: 'Sagara Block 2nd floor SB West side classroom (schematic).' },
+    { id: 'nb_sb26', code: 'SB-26', name: 'SB 2nd Fl Classroom 5', block: 'new_block', wing: 'SB', floor: 2, type: 'lecture', rect: [11, 21, 13, 24], side: 'W', capacity: 66, dept: 'CSE (DS)', verified: false, desc: 'Sagara Block 2nd floor SB West side classroom (schematic).' },
+    { id: 'nb_sb27', code: 'SB-27', name: 'SB 2nd Fl Classroom 6', block: 'new_block', wing: 'SB', floor: 2, type: 'lecture', rect: [11, 21, 24, 35], side: 'W', capacity: 66, dept: 'CSE (DS)', verified: false, desc: 'Sagara Block 2nd floor SB West side classroom (schematic).' },
+    { id: 'nb_sb28', code: 'SB-28', name: 'SB 2nd Fl Classroom 7', block: 'new_block', wing: 'SB', floor: 2, type: 'lecture', rect: [11, 21, 35, 46], side: 'W', capacity: 66, dept: 'CSE (DS)', verified: false, desc: 'Sagara Block 2nd floor SB West side classroom (schematic).' },
+
+    // 3rd Floor (3) — SA North (-Z)
+    { id: 'nb_31',   code: 'SA-31', name: 'Cyber Security Smart Class', block: 'new_block', wing: 'SA', floor: 3, type: 'lecture', rect: [-42, -30, -26, -16], side: 'N', capacity: 66, dept: 'CSE (Cyber Sec.)', verified: false, desc: '3rd-floor smart classroom in Sagara Block SA North side (schematic).' },
+    { id: 'nb_sa32', code: 'SA-32', name: 'Cyber Security Classroom B', block: 'new_block', wing: 'SA', floor: 3, type: 'lecture', rect: [-30, -18, -26, -16], side: 'N', capacity: 66, dept: 'CSE (Cyber Sec.)', verified: false, desc: 'Sagara Block 3rd floor SA North side classroom (schematic).' },
+    { id: 'nb_sa33', code: 'SA-33', name: 'Cyber Security Classroom C', block: 'new_block', wing: 'SA', floor: 3, type: 'lecture', rect: [-18, -6, -26, -16], side: 'N', capacity: 66, dept: 'CSE (Cyber Sec.)', verified: false, desc: 'Sagara Block 3rd floor SA North side classroom (schematic).' },
+    { id: 'nb_sa34', code: 'SA-34', name: 'Cyber Security Classroom D', block: 'new_block', wing: 'SA', floor: 3, type: 'lecture', rect: [-6, 6, -26, -16], side: 'N', capacity: 66, dept: 'CSE (Cyber Sec.)', verified: false, desc: 'Sagara Block 3rd floor SA North side classroom (schematic).' },
+    // 3rd Floor (3) — SA South (+Z)
+    { id: 'nb_sa35', code: 'SA-35', name: 'SA 3rd Fl Classroom E', block: 'new_block', wing: 'SA', floor: 3, type: 'lecture', rect: [-42, -30, -8, 2], side: 'S', capacity: 66, dept: 'All Depts', verified: false, desc: 'Sagara Block 3rd floor SA South side classroom (schematic).' },
+    { id: 'nb_sa36', code: 'SA-36', name: 'SA 3rd Fl Classroom F', block: 'new_block', wing: 'SA', floor: 3, type: 'lecture', rect: [-30, -18, -8, 2], side: 'S', capacity: 66, dept: 'All Depts', verified: false, desc: 'Sagara Block 3rd floor SA South side classroom (schematic).' },
+    { id: 'nb_sa37', code: 'SA-37', name: 'SA 3rd Fl Classroom G', block: 'new_block', wing: 'SA', floor: 3, type: 'lecture', rect: [-18, -6, -8, 2], side: 'S', capacity: 66, dept: 'All Depts', verified: false, desc: 'Sagara Block 3rd floor SA South side classroom (schematic).' },
+    { id: 'nb_sa38', code: 'SA-38', name: 'SA 3rd Fl Classroom H', block: 'new_block', wing: 'SA', floor: 3, type: 'lecture', rect: [-6, 6, -8, 2], side: 'S', capacity: 66, dept: 'All Depts', verified: false, desc: 'Sagara Block 3rd floor SA South side classroom (schematic).' },
+    // 3rd Floor (3) — SB East (+X)
+    { id: 'nb_sb31', code: 'SB-31', name: 'SB 3rd Fl Classroom 1', block: 'new_block', wing: 'SB', floor: 3, type: 'lecture', rect: [29, 39, 2, 13], side: 'E', capacity: 66, dept: 'All Depts', verified: false, desc: 'Sagara Block 3rd floor SB East side classroom (schematic).' },
+    { id: 'nb_32',   code: 'SB-32', name: 'Sagara Block Seminar Auditorium', block: 'new_block', wing: 'SB', floor: 3, type: 'auditorium', rect: [29, 39, 13, 24], side: 'E', capacity: 180, dept: 'All Depts', verified: false, desc: 'SB East side tiered seminar hall (schematic).' },
+    { id: 'nb_sb33', code: 'SB-33', name: 'SB 3rd Fl Classroom 2', block: 'new_block', wing: 'SB', floor: 3, type: 'lecture', rect: [29, 39, 24, 35], side: 'E', capacity: 66, dept: 'All Depts', verified: false, desc: 'Sagara Block 3rd floor SB East side classroom (schematic).' },
+    { id: 'nb_sb34', code: 'SB-34', name: 'SB 3rd Fl Classroom 3', block: 'new_block', wing: 'SB', floor: 3, type: 'lecture', rect: [29, 39, 35, 46], side: 'E', capacity: 66, dept: 'All Depts', verified: false, desc: 'Sagara Block 3rd floor SB East side classroom (schematic).' },
+    // 3rd Floor (3) — SB West (-X)
+    { id: 'nb_sb35', code: 'SB-35', name: 'SB 3rd Fl Classroom 4', block: 'new_block', wing: 'SB', floor: 3, type: 'lecture', rect: [11, 21, 2, 13], side: 'W', capacity: 66, dept: 'All Depts', verified: false, desc: 'Sagara Block 3rd floor SB West side classroom (schematic).' },
+    { id: 'nb_sb36', code: 'SB-36', name: 'SB 3rd Fl Classroom 5', block: 'new_block', wing: 'SB', floor: 3, type: 'lecture', rect: [11, 21, 13, 24], side: 'W', capacity: 66, dept: 'All Depts', verified: false, desc: 'Sagara Block 3rd floor SB West side classroom (schematic).' },
+    { id: 'nb_sb37', code: 'SB-37', name: 'SB 3rd Fl Classroom 6', block: 'new_block', wing: 'SB', floor: 3, type: 'lecture', rect: [11, 21, 24, 35], side: 'W', capacity: 66, dept: 'All Depts', verified: false, desc: 'Sagara Block 3rd floor SB West side classroom (schematic).' },
+    { id: 'nb_sb38', code: 'SB-38', name: 'SB 3rd Fl Classroom 7', block: 'new_block', wing: 'SB', floor: 3, type: 'lecture', rect: [11, 21, 35, 46], side: 'W', capacity: 66, dept: 'All Depts', verified: false, desc: 'Sagara Block 3rd floor SB West side classroom (schematic).' },
+
+    // 4th Floor (4) — SA North (-Z)
+    { id: 'nb_41',   code: 'SA-41', name: 'MBA & Executive Hall', block: 'new_block', wing: 'SA', floor: 4, type: 'lecture', rect: [-42, -30, -26, -16], side: 'N', capacity: 60, dept: 'MBA', verified: false, desc: 'Top-floor management classroom in Sagara Block SA North side (schematic).' },
+    { id: 'nb_sa42', code: 'SA-42', name: 'MBA Classroom B', block: 'new_block', wing: 'SA', floor: 4, type: 'lecture', rect: [-30, -18, -26, -16], side: 'N', capacity: 60, dept: 'MBA', verified: false, desc: 'Sagara Block 4th floor SA North side classroom (schematic).' },
+    { id: 'nb_sa43', code: 'SA-43', name: 'MBA Classroom C', block: 'new_block', wing: 'SA', floor: 4, type: 'lecture', rect: [-18, -6, -26, -16], side: 'N', capacity: 60, dept: 'MBA', verified: false, desc: 'Sagara Block 4th floor SA North side classroom (schematic).' },
+    { id: 'nb_sa44', code: 'SA-44', name: 'MBA Classroom D', block: 'new_block', wing: 'SA', floor: 4, type: 'lecture', rect: [-6, 6, -26, -16], side: 'N', capacity: 60, dept: 'MBA', verified: false, desc: 'Sagara Block 4th floor SA North side classroom (schematic).' },
+    // 4th Floor (4) — SA South (+Z)
+    { id: 'nb_sa45', code: 'SA-45', name: 'SA 4th Fl Classroom E', block: 'new_block', wing: 'SA', floor: 4, type: 'lecture', rect: [-42, -30, -8, 2], side: 'S', capacity: 60, dept: 'MBA / PG', verified: false, desc: 'Sagara Block 4th floor SA South side classroom (schematic).' },
+    { id: 'nb_sa46', code: 'SA-46', name: 'SA 4th Fl Classroom F', block: 'new_block', wing: 'SA', floor: 4, type: 'lecture', rect: [-30, -18, -8, 2], side: 'S', capacity: 60, dept: 'MBA / PG', verified: false, desc: 'Sagara Block 4th floor SA South side classroom (schematic).' },
+    { id: 'nb_sa47', code: 'SA-47', name: 'SA 4th Fl Classroom G', block: 'new_block', wing: 'SA', floor: 4, type: 'lecture', rect: [-18, -6, -8, 2], side: 'S', capacity: 60, dept: 'MBA / PG', verified: false, desc: 'Sagara Block 4th floor SA South side classroom (schematic).' },
+    { id: 'nb_sa48', code: 'SA-48', name: 'SA 4th Fl Classroom H', block: 'new_block', wing: 'SA', floor: 4, type: 'lecture', rect: [-6, 6, -8, 2], side: 'S', capacity: 60, dept: 'MBA / PG', verified: false, desc: 'Sagara Block 4th floor SA South side classroom (schematic).' },
+    // 4th Floor (4) — SB East (+X)
+    { id: 'nb_sb41', code: 'SB-41', name: 'SB 4th Fl Classroom 1', block: 'new_block', wing: 'SB', floor: 4, type: 'lecture', rect: [29, 39, 2, 13], side: 'E', capacity: 60, dept: 'R&D / PG', verified: false, desc: 'Sagara Block 4th floor SB East side classroom (schematic).' },
+    { id: 'nb_42',   code: 'SB-42', name: 'Innovation & Incubation Hub', block: 'new_block', wing: 'SB', floor: 4, type: 'comp_lab', rect: [29, 39, 13, 24], side: 'E', capacity: 56, dept: 'R&D / Startups', verified: false, desc: 'Startup & hackathon floor in Sagara Block SB East side (schematic).' },
+    { id: 'nb_sb43', code: 'SB-43', name: 'SB 4th Fl Classroom 2', block: 'new_block', wing: 'SB', floor: 4, type: 'lecture', rect: [29, 39, 24, 35], side: 'E', capacity: 60, dept: 'R&D / PG', verified: false, desc: 'Sagara Block 4th floor SB East side classroom (schematic).' },
+    { id: 'nb_sb44', code: 'SB-44', name: 'SB 4th Fl Classroom 3', block: 'new_block', wing: 'SB', floor: 4, type: 'lecture', rect: [29, 39, 35, 46], side: 'E', capacity: 60, dept: 'R&D / PG', verified: false, desc: 'Sagara Block 4th floor SB East side classroom (schematic).' },
+    // 4th Floor (4) — SB West (-X)
+    { id: 'nb_sb45', code: 'SB-45', name: 'SB 4th Fl Classroom 4', block: 'new_block', wing: 'SB', floor: 4, type: 'lecture', rect: [11, 21, 2, 13], side: 'W', capacity: 60, dept: 'R&D / PG', verified: false, desc: 'Sagara Block 4th floor SB West side classroom (schematic).' },
+    { id: 'nb_sb46', code: 'SB-46', name: 'SB 4th Fl Classroom 5', block: 'new_block', wing: 'SB', floor: 4, type: 'lecture', rect: [11, 21, 13, 24], side: 'W', capacity: 60, dept: 'R&D / PG', verified: false, desc: 'Sagara Block 4th floor SB West side classroom (schematic).' },
+    { id: 'nb_sb47', code: 'SB-47', name: 'SB 4th Fl Classroom 6', block: 'new_block', wing: 'SB', floor: 4, type: 'lecture', rect: [11, 21, 24, 35], side: 'W', capacity: 60, dept: 'R&D / PG', verified: false, desc: 'Sagara Block 4th floor SB West side classroom (schematic).' },
+    { id: 'nb_sb48', code: 'SB-48', name: 'SB 4th Fl Classroom 7', block: 'new_block', wing: 'SB', floor: 4, type: 'lecture', rect: [11, 21, 35, 46], side: 'W', capacity: 60, dept: 'R&D / PG', verified: false, desc: 'Sagara Block 4th floor SB West side classroom (schematic).' },
+
+    // ---- VIIT DARITHRI BLOCK + BS&H (West of Main Ground, 5 Floors: G + 4F — Center Entry · North: 6 DB, South: 6 DA per floor!) ----
+    // Ground Floor (0) — DB Side (North, z < -4)
+    { id: 'dh_expl',   code: 'DB-01', name: 'Engineering Exploration Lab', block: 'dharithri', wing: 'DB', floor: 0, type: 'maker_lab', rect: [-17, -4.5, -17, -4], side: 'N', capacity: 60, dept: '1st Year / Innovation', verified: true, desc: 'Documented lab in Darithri Block (North / DB side, near center entry).' },
+    { id: 'dh_da02',   code: 'DB-02', name: 'Engineering Drawing Hall', block: 'dharithri', wing: 'DB', floor: 0, type: 'maker_lab', rect: [-17, -4.5, -30, -17], side: 'N', capacity: 60, dept: 'Freshman Engg.', verified: false, desc: 'Darithri North side (DB) ground-floor drawing & drafting hall (schematic).' },
+    { id: 'dh_da03',   code: 'DB-03', name: '1st Year Classroom G-A', block: 'dharithri', wing: 'DB', floor: 0, type: 'lecture', rect: [-17, -4.5, -43, -30], side: 'N', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri North side (DB) ground-floor classroom (schematic).' },
+    { id: 'dh_da04',   code: 'DB-04', name: '1st Year Classroom G-B', block: 'dharithri', wing: 'DB', floor: 0, type: 'lecture', rect: [4.5, 17, -17, -4], side: 'N', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri North side (DB) ground-floor classroom (schematic).' },
+    { id: 'dh_da05',   code: 'DB-05', name: 'Language & Comm. Lab', block: 'dharithri', wing: 'DB', floor: 0, type: 'comp_lab', rect: [4.5, 17, -30, -17], side: 'N', capacity: 60, dept: 'BS&H / English', verified: false, desc: 'Darithri North side (DB) English & communication skills lab (schematic).' },
+    { id: 'dh_apssdc', code: 'DB-06', name: 'APSSDC Skill Lab', block: 'dharithri', wing: 'DB', floor: 0, type: 'comp_lab', rect: [4.5, 17, -43, -30], side: 'N', capacity: 60, dept: 'APSSDC / Skills', verified: true, desc: 'Documented APSSDC Laboratory inside Darithri Block (North / DB side).' },
+    // Ground Floor (0) — DA Side (South, z > 4)
+    { id: 'dh_bsh',    code: 'DA-01', name: 'BS&H Department Office', block: 'dharithri', wing: 'DA', floor: 0, type: 'boardroom', rect: [-17, -4.5, 4, 17], side: 'S', capacity: 20, dept: 'BS&H', verified: true, desc: 'BS&H Department Office in Darithri Block (South / DA side, near center entry).' },
+    { id: 'dh_db02',   code: 'DA-02', name: '1st Year Classroom G-C', block: 'dharithri', wing: 'DA', floor: 0, type: 'lecture', rect: [-17, -4.5, 17, 30], side: 'S', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri South side (DA) ground-floor classroom (schematic).' },
+    { id: 'dh_db03',   code: 'DA-03', name: '1st Year Classroom G-D', block: 'dharithri', wing: 'DA', floor: 0, type: 'lecture', rect: [-17, -4.5, 30, 43], side: 'S', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri South side (DA) ground-floor classroom (schematic).' },
+    { id: 'dh_db04',   code: 'DA-04', name: '1st Year Classroom G-E', block: 'dharithri', wing: 'DA', floor: 0, type: 'lecture', rect: [4.5, 17, 4, 17], side: 'S', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri South side (DA) ground-floor classroom (schematic).' },
+    { id: 'dh_db05',   code: 'DA-05', name: '1st Year Classroom G-F', block: 'dharithri', wing: 'DA', floor: 0, type: 'lecture', rect: [4.5, 17, 17, 30], side: 'S', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri South side (DA) ground-floor classroom (schematic).' },
+    { id: 'dh_db06',   code: 'DA-06', name: 'BS&H Faculty Room', block: 'dharithri', wing: 'DA', floor: 0, type: 'boardroom', rect: [4.5, 17, 30, 43], side: 'S', capacity: 24, dept: 'BS&H', verified: false, desc: 'Darithri South side (DA) faculty & tutoring room (schematic).' },
+    // 1st Floor (1) — DB Side (North, z < -4)
+    { id: 'dh_101',    code: 'DB-101', name: '1st Year Section-A', block: 'dharithri', wing: 'DB', floor: 1, type: 'lecture', rect: [-17, -4.5, -17, -4], side: 'N', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri Block 1st floor North side (DB) classroom (schematic).' },
+    { id: 'dh_102',    code: 'DB-102', name: 'Physics & Chemistry Lab', block: 'dharithri', wing: 'DB', floor: 1, type: 'maker_lab', rect: [-17, -4.5, -30, -17], side: 'N', capacity: 48, dept: 'BS&H', verified: false, desc: 'Foundational sciences lab on North side (DB) (schematic).' },
+    { id: 'dh_da103',  code: 'DB-103', name: '1st Year Section-B', block: 'dharithri', wing: 'DB', floor: 1, type: 'lecture', rect: [-17, -4.5, -43, -30], side: 'N', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri Block 1st floor North side (DB) classroom (schematic).' },
+    { id: 'dh_da104',  code: 'DB-104', name: '1st Year Section-C', block: 'dharithri', wing: 'DB', floor: 1, type: 'lecture', rect: [4.5, 17, -17, -4], side: 'N', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri Block 1st floor North side (DB) classroom (schematic).' },
+    { id: 'dh_da105',  code: 'DB-105', name: '1st Year Section-D', block: 'dharithri', wing: 'DB', floor: 1, type: 'lecture', rect: [4.5, 17, -30, -17], side: 'N', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri Block 1st floor North side (DB) classroom (schematic).' },
+    { id: 'dh_da106',  code: 'DB-106', name: '1st Year Section-E', block: 'dharithri', wing: 'DB', floor: 1, type: 'lecture', rect: [4.5, 17, -43, -30], side: 'N', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri Block 1st floor North side (DB) classroom (schematic).' },
+    // 1st Floor (1) — DA Side (South, z > 4)
+    { id: 'dh_db101',  code: 'DA-101', name: '1st Year Section-F', block: 'dharithri', wing: 'DA', floor: 1, type: 'lecture', rect: [-17, -4.5, 4, 17], side: 'S', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri Block 1st floor South side (DA) classroom (schematic).' },
+    { id: 'dh_db102',  code: 'DA-102', name: '1st Year Section-G', block: 'dharithri', wing: 'DA', floor: 1, type: 'lecture', rect: [-17, -4.5, 17, 30], side: 'S', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri Block 1st floor South side (DA) classroom (schematic).' },
+    { id: 'dh_db103',  code: 'DA-103', name: '1st Year Section-H', block: 'dharithri', wing: 'DA', floor: 1, type: 'lecture', rect: [-17, -4.5, 30, 43], side: 'S', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri Block 1st floor South side (DA) classroom (schematic).' },
+    { id: 'dh_db104',  code: 'DA-104', name: '1st Year Section-I', block: 'dharithri', wing: 'DA', floor: 1, type: 'lecture', rect: [4.5, 17, 4, 17], side: 'S', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri Block 1st floor South side (DA) classroom (schematic).' },
+    { id: 'dh_db105',  code: 'DA-105', name: '1st Year Section-J', block: 'dharithri', wing: 'DA', floor: 1, type: 'lecture', rect: [4.5, 17, 17, 30], side: 'S', capacity: 66, dept: 'Freshman Engg.', verified: false, desc: 'Darithri Block 1st floor South side (DA) classroom (schematic).' },
+    { id: 'dh_db106',  code: 'DA-106', name: 'Engineering Maths Hall', block: 'dharithri', wing: 'DA', floor: 1, type: 'lecture', rect: [4.5, 17, 30, 43], side: 'S', capacity: 66, dept: 'BS&H', verified: false, desc: 'Darithri Block 1st floor South side (DA) classroom (schematic).' },
+    // 2nd Floor (2) — DB Side (North, z < -4)
+    { id: 'dh_mca',    code: 'DB-201', name: 'MCA / CM-Skills Computer Lab', block: 'dharithri', wing: 'DB', floor: 2, type: 'comp_lab', rect: [-17, -4.5, -17, -4], side: 'N', capacity: 72, dept: 'IT / MCA', verified: true, desc: 'Documented CM-Skills Lab serving IT & MCA cohorts inside Darithri Block (North / DB side).' },
+    { id: 'dh_da202',  code: 'DB-202', name: 'IT Classroom (2nd Yr A)', block: 'dharithri', wing: 'DB', floor: 2, type: 'lecture', rect: [-17, -4.5, -30, -17], side: 'N', capacity: 66, dept: 'IT', verified: false, desc: 'Darithri Block 2nd floor North side (DB) classroom (schematic).' },
+    { id: 'dh_da203',  code: 'DB-203', name: 'IT Classroom (2nd Yr B)', block: 'dharithri', wing: 'DB', floor: 2, type: 'lecture', rect: [-17, -4.5, -43, -30], side: 'N', capacity: 66, dept: 'IT', verified: false, desc: 'Darithri Block 2nd floor North side (DB) classroom (schematic).' },
+    { id: 'dh_da204',  code: 'DB-204', name: 'IT Programming Lab', block: 'dharithri', wing: 'DB', floor: 2, type: 'comp_lab', rect: [4.5, 17, -17, -4], side: 'N', capacity: 64, dept: 'IT', verified: false, desc: 'Darithri Block 2nd floor North side (DB) lab (schematic).' },
+    { id: 'dh_da205',  code: 'DB-205', name: 'MCA Classroom A', block: 'dharithri', wing: 'DB', floor: 2, type: 'lecture', rect: [4.5, 17, -30, -17], side: 'N', capacity: 60, dept: 'MCA', verified: false, desc: 'Darithri Block 2nd floor North side (DB) classroom (schematic).' },
+    { id: 'dh_da206',  code: 'DB-206', name: 'MCA Classroom B', block: 'dharithri', wing: 'DB', floor: 2, type: 'lecture', rect: [4.5, 17, -43, -30], side: 'N', capacity: 60, dept: 'MCA', verified: false, desc: 'Darithri Block 2nd floor North side (DB) classroom (schematic).' },
+    // 2nd Floor (2) — DA Side (South, z > 4)
+    { id: 'dh_db201',  code: 'DA-201', name: 'IT Classroom (2nd Yr C)', block: 'dharithri', wing: 'DA', floor: 2, type: 'lecture', rect: [-17, -4.5, 4, 17], side: 'S', capacity: 66, dept: 'IT', verified: false, desc: 'Darithri Block 2nd floor South side (DA) classroom (schematic).' },
+    { id: 'dh_it2',    code: 'DA-202', name: 'IT Classroom (2nd Yr)', block: 'dharithri', wing: 'DA', floor: 2, type: 'lecture', rect: [-17, -4.5, 17, 30], side: 'S', capacity: 66, dept: 'IT', verified: false, desc: 'Information Technology classroom on South side (DA) (schematic).' },
+    { id: 'dh_db203',  code: 'DA-203', name: 'IT Classroom (3rd Yr A)', block: 'dharithri', wing: 'DA', floor: 2, type: 'lecture', rect: [-17, -4.5, 30, 43], side: 'S', capacity: 66, dept: 'IT', verified: false, desc: 'Darithri Block 2nd floor South side (DA) classroom (schematic).' },
+    { id: 'dh_db204',  code: 'DA-204', name: 'IT Classroom (3rd Yr B)', block: 'dharithri', wing: 'DA', floor: 2, type: 'lecture', rect: [4.5, 17, 4, 17], side: 'S', capacity: 66, dept: 'IT', verified: false, desc: 'Darithri Block 2nd floor South side (DA) classroom (schematic).' },
+    { id: 'dh_db205',  code: 'DA-205', name: 'IT Cloud & Network Lab', block: 'dharithri', wing: 'DA', floor: 2, type: 'comp_lab', rect: [4.5, 17, 17, 30], side: 'S', capacity: 60, dept: 'IT', verified: false, desc: 'Darithri Block 2nd floor South side (DA) lab (schematic).' },
+    { id: 'dh_db206',  code: 'DA-206', name: 'IT Department Office', block: 'dharithri', wing: 'DA', floor: 2, type: 'boardroom', rect: [4.5, 17, 30, 43], side: 'S', capacity: 20, dept: 'IT', verified: false, desc: 'Darithri Block 2nd floor South side (DA) department office (schematic).' },
+    // 3rd Floor (3) — DB Side (North, z < -4)
+    { id: 'dh_sem',    code: 'DB-301', name: 'Darithri Seminar Hall', block: 'dharithri', wing: 'DB', floor: 3, type: 'auditorium', rect: [-17, -4.5, -17, -4], side: 'N', capacity: 180, dept: 'Darithri Hall', verified: true, desc: 'Documented seminar hall inside Darithri Block (North / DB side) for workshops & placements.' },
+    { id: 'dh_da302',  code: 'DB-302', name: 'IT / MCA Lecture Hall A', block: 'dharithri', wing: 'DB', floor: 3, type: 'lecture', rect: [-17, -4.5, -30, -17], side: 'N', capacity: 60, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 3rd floor North side (DB) classroom (schematic).' },
+    { id: 'dh_da303',  code: 'DB-303', name: 'IT / MCA Lecture Hall B', block: 'dharithri', wing: 'DB', floor: 3, type: 'lecture', rect: [-17, -4.5, -43, -30], side: 'N', capacity: 60, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 3rd floor North side (DB) classroom (schematic).' },
+    { id: 'dh_da304',  code: 'DB-304', name: 'IT / MCA Lecture Hall C', block: 'dharithri', wing: 'DB', floor: 3, type: 'lecture', rect: [4.5, 17, -17, -4], side: 'N', capacity: 60, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 3rd floor North side (DB) classroom (schematic).' },
+    { id: 'dh_da305',  code: 'DB-305', name: 'IT / MCA Project Lab A', block: 'dharithri', wing: 'DB', floor: 3, type: 'comp_lab', rect: [4.5, 17, -30, -17], side: 'N', capacity: 56, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 3rd floor North side (DB) project lab (schematic).' },
+    { id: 'dh_da306',  code: 'DB-306', name: 'IT / MCA Project Lab B', block: 'dharithri', wing: 'DB', floor: 3, type: 'comp_lab', rect: [4.5, 17, -43, -30], side: 'N', capacity: 56, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 3rd floor North side (DB) project lab (schematic).' },
+    // 3rd Floor (3) — DA Side (South, z > 4)
+    { id: 'dh_db301',  code: 'DA-301', name: 'IT / MCA Lecture Hall D', block: 'dharithri', wing: 'DA', floor: 3, type: 'lecture', rect: [-17, -4.5, 4, 17], side: 'S', capacity: 60, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 3rd floor South side (DA) classroom (schematic).' },
+    { id: 'dh_302',    code: 'DA-302', name: 'IT / MCA Lecture Hall', block: 'dharithri', wing: 'DA', floor: 3, type: 'lecture', rect: [-17, -4.5, 17, 30], side: 'S', capacity: 60, dept: 'IT / MCA', verified: false, desc: '3rd-floor lecture classroom on South side (DA) (schematic).' },
+    { id: 'dh_db303',  code: 'DA-303', name: 'IT / MCA Lecture Hall E', block: 'dharithri', wing: 'DA', floor: 3, type: 'lecture', rect: [-17, -4.5, 30, 43], side: 'S', capacity: 60, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 3rd floor South side (DA) classroom (schematic).' },
+    { id: 'dh_db304',  code: 'DA-304', name: 'IT / MCA Lecture Hall F', block: 'dharithri', wing: 'DA', floor: 3, type: 'lecture', rect: [4.5, 17, 4, 17], side: 'S', capacity: 60, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 3rd floor South side (DA) classroom (schematic).' },
+    { id: 'dh_db305',  code: 'DA-305', name: 'Placement & CRT Hall', block: 'dharithri', wing: 'DA', floor: 3, type: 'auditorium', rect: [4.5, 17, 17, 30], side: 'S', capacity: 90, dept: 'Training & Placement', verified: false, desc: 'Darithri Block 3rd floor South side (DA) CRT room (schematic).' },
+    { id: 'dh_db306',  code: 'DA-306', name: 'MCA Department Office', block: 'dharithri', wing: 'DA', floor: 3, type: 'boardroom', rect: [4.5, 17, 30, 43], side: 'S', capacity: 20, dept: 'MCA', verified: false, desc: 'Darithri Block 3rd floor South side (DA) department office (schematic).' },
+    // 4th Floor (4) — DB Side (North, z < -4)
+    { id: 'dh_da401',  code: 'DB-401', name: '4th Floor Lecture Hall A', block: 'dharithri', wing: 'DB', floor: 4, type: 'lecture', rect: [-17, -4.5, -17, -4], side: 'N', capacity: 66, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 4th floor North side (DB) classroom (schematic).' },
+    { id: 'dh_da402',  code: 'DB-402', name: '4th Floor Lecture Hall B', block: 'dharithri', wing: 'DB', floor: 4, type: 'lecture', rect: [-17, -4.5, -30, -17], side: 'N', capacity: 66, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 4th floor North side (DB) classroom (schematic).' },
+    { id: 'dh_da403',  code: 'DB-403', name: '4th Floor Lecture Hall C', block: 'dharithri', wing: 'DB', floor: 4, type: 'lecture', rect: [-17, -4.5, -43, -30], side: 'N', capacity: 66, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 4th floor North side (DB) classroom (schematic).' },
+    { id: 'dh_da404',  code: 'DB-404', name: '4th Floor Lecture Hall D', block: 'dharithri', wing: 'DB', floor: 4, type: 'lecture', rect: [4.5, 17, -17, -4], side: 'N', capacity: 66, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 4th floor North side (DB) classroom (schematic).' },
+    { id: 'dh_da405',  code: 'DB-405', name: '4th Floor Computing Lab A', block: 'dharithri', wing: 'DB', floor: 4, type: 'comp_lab', rect: [4.5, 17, -30, -17], side: 'N', capacity: 60, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 4th floor North side (DB) lab (schematic).' },
+    { id: 'dh_da406',  code: 'DB-406', name: '4th Floor Computing Lab B', block: 'dharithri', wing: 'DB', floor: 4, type: 'comp_lab', rect: [4.5, 17, -43, -30], side: 'N', capacity: 60, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 4th floor North side (DB) lab (schematic).' },
+    // 4th Floor (4) — DA Side (South, z > 4)
+    { id: 'dh_db401',  code: 'DA-401', name: '4th Floor Lecture Hall E', block: 'dharithri', wing: 'DA', floor: 4, type: 'lecture', rect: [-17, -4.5, 4, 17], side: 'S', capacity: 66, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 4th floor South side (DA) classroom (schematic).' },
+    { id: 'dh_db402',  code: 'DA-402', name: '4th Floor Lecture Hall F', block: 'dharithri', wing: 'DA', floor: 4, type: 'lecture', rect: [-17, -4.5, 17, 30], side: 'S', capacity: 66, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 4th floor South side (DA) classroom (schematic).' },
+    { id: 'dh_db403',  code: 'DA-403', name: '4th Floor Lecture Hall G', block: 'dharithri', wing: 'DA', floor: 4, type: 'lecture', rect: [-17, -4.5, 30, 43], side: 'S', capacity: 66, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 4th floor South side (DA) classroom (schematic).' },
+    { id: 'dh_db404',  code: 'DA-404', name: '4th Floor Lecture Hall H', block: 'dharithri', wing: 'DA', floor: 4, type: 'lecture', rect: [4.5, 17, 4, 17], side: 'S', capacity: 66, dept: 'IT / MCA', verified: false, desc: 'Darithri Block 4th floor South side (DA) classroom (schematic).' },
+    { id: 'dh_db405',  code: 'DA-405', name: '4th Floor Research Lab', block: 'dharithri', wing: 'DA', floor: 4, type: 'comp_lab', rect: [4.5, 17, 17, 30], side: 'S', capacity: 56, dept: 'R&D / IT', verified: false, desc: 'Darithri Block 4th floor South side (DA) research lab (schematic).' },
+    { id: 'dh_db406',  code: 'DA-406', name: '4th Floor Seminar Room', block: 'dharithri', wing: 'DA', floor: 4, type: 'auditorium', rect: [4.5, 17, 30, 43], side: 'S', capacity: 100, dept: 'All Depts', verified: false, desc: 'Darithri Block 4th floor South side (DA) seminar room (schematic).' },
+  ];
+
+  // Auto-populate remaining Main Block slots: A/C/D/E/F have G+4F (5 levels), B Wing has G+5F (6 levels) — 6 rooms/wing/floor (186 total)!
+  (function fillMainBlockRooms() {
+    const wingDept = { A: 'ECE / Admin', B: 'EEE', C: 'Central / ECE', D: 'Mechanical', E: 'CSE', F: 'IT / Civil' };
+    ['A', 'B', 'C', 'D', 'E', 'F'].forEach(w => {
+      const maxFloors = (w === 'B') ? 6 : 5;
+      for (let fl = 0; fl < maxFloors; fl++) {
+        const used = new Set();
+        ROOMS.filter(r => r.block === 'main_block' && r.wing === w && r.floor === fl).forEach(r => {
+          const rect = r.rect;
+          const isEast = (w === 'D' || w === 'E' || w === 'F');
+          const slot = Math.round((rect[0] - (isEast ? 4 : -64)) / 10);
+          used.add(slot);
+        });
+        for (let i = 0; i < 6; i++) {
+          if (used.has(i)) continue;
+          const num = fl * 10 + (i + 1);
+          const code = `${w}-${String(num).padStart(2, '0')}`;
+          ROOMS.push({
+            id: `mb_${w.toLowerCase()}${String(num).padStart(2, '0')}`,
+            code,
+            name: `${w}-Wing Classroom ${code}`,
+            block: 'main_block',
+            wing: w,
+            floor: fl,
+            type: 'lecture',
+            rect: MB_WING_RECT(w, i),
+            side: 'S',
+            capacity: 66,
+            dept: wingDept[w],
+            verified: false,
+            desc: `Main Block ${w}-Wing (${FLOOR_NAMES[fl]}) schematic classroom slot.`
+          });
+        }
+      }
+    });
+  })();
+
+  const MB_WING_ANGLES = {
+    A: Math.PI * 0.72,  // SW (130°) — Admin / A-03 / A-22
+    C: Math.PI * 1.01,  // W  (182°) — Central Library / Seminar Hall
+    B: Math.PI * 1.29,  // NW (232°) — toward Main Ground & Annaporna Canteen
+    D: -Math.PI * 0.29, // NE (308°) — Mechanical Dept
+    F: -Math.PI * 0.02, // E  (356°) — East Solar Wing
+    E: Math.PI * 0.27,  // SE (48°)  — CSE & AICTE IDEA Lab
+  };
+  const mbSlotOf = r => {
+    const isEast = (r.wing === 'D' || r.wing === 'E' || r.wing === 'F');
+    return Math.max(0, Math.min(5, Math.round((r.rect[0] - (isEast ? 4 : -64)) / 10)));
+  };
+  const mbWingPt = (w, u, y, v) => {
+    const a = MB_WING_ANGLES[w], ca = Math.cos(a), sa = Math.sin(a);
+    return [u * ca - v * sa, y, u * sa + v * ca];
+  };
+  const mbHubArc = (a1, a2, y, r = 20) => {
+    let d = a2 - a1;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    const steps = Math.max(2, Math.ceil(Math.abs(d) / 0.16));
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const a = a1 + (i / steps) * d;
+      pts.push([Math.cos(a) * r, y, Math.sin(a) * r]);
+    }
+    return pts;
+  };
+  const BLOCK_META = {
+    main_block: { name: 'Main Block (Radial Wings A–F · B: 5F)', w: 168, d: 168, floors: 6, radialSixWing: true, stairsX: 0, stairsZ: -20 },
+    new_block:  { name: 'Sagara Block (SA: N/S · SB: E/W · SA Entry)', w: 84, d: 76, floors: 5, lShape: true, stairsX: 25, stairsZ: -12 },
+    dharithri:  { name: 'VIIT Darithri Block (N: DB / S: DA · Center Entry)', w: 40, d: 90, floors: 5, corrX: [-4, 4], stairsX: 0, centerEntry: true },
+  };
+
+  // Real Google Maps Campus Road Graph (strictly matching step_14_shot_1.png road grid!)
+  const NODES = {
+    // South Main Road + Main Gate (angled SW -> NE along railway!)
+    n_gate:        { x: 42,   z: 118,  label: 'Main Gate' },
+    n_sp_entry:    { x: 16,   z: 96,   label: "Vignan's Students Parking" },
+    n_south_w:     { x: -34,  z: 88,   label: 'South Main Ground Curve' },
+    n_oval_w_s:    { x: -92,  z: 66,   label: 'Darithri South Road' },
+    n_mech_labs:   { x: -98,  z: 52,   label: 'Mechanical Labs' },
+    n_dh_door:     { x: -99,  z: 2,    label: 'VIIT Darithri Block (Center Entry)' },
+    n_bsh_door:    { x: -116, z: 24,   label: "BS&H Dept" },
+    n_oval_w_n:    { x: -96,  z: -42,  label: 'Darithri–VIPT Junction' },
+    n_nets:        { x: -96,  z: -50,  label: 'Vignan Cricket Nets' },
+    n_vipt_door:   { x: -84,  z: -86,  label: 'VIPT / Pharmacy Block' },
+    n_nw_junc:     { x: -78,  z: -118, label: 'Girls Hostel Junction' },
+    n_park:        { x: -92,  z: -124, label: 'Girls Hostel' },
+
+    // Central Straight East-West Avenue (z = -42!)
+    n_av_w1:       { x: -30,  z: -42,  label: 'Play Ground SW Corner' },
+    n_canteen_door:{ x: -12,  z: -32,  label: 'Annaporna Canteen' },
+    n_av_mid:      { x: 24,   z: -42,  label: 'Main–Sagara Block Avenue' },
+    n_av_e1:       { x: 88,   z: -42,  label: 'East Avenue Junction' },
+
+    // North Road looping around Play Ground & Sagara Block (+ East Back Gate!)
+    n_pg_s:        { x: -10,  z: -52,  label: 'Play Ground Entrance' },
+    n_nb_door:     { x: 28,   z: -83,  label: 'Sagara Block (SA Entry)' },
+    n_n_west:      { x: -30,  z: -118, label: 'Play Ground NW' },
+    n_n_east:      { x: 88,   z: -118, label: 'Sagara Block NE Road' },
+    n_e_mid_n:     { x: 88,   z: -84,  label: 'Sagara East Road' },
+    n_back_gate:   { x: 102,  z: -84,  label: 'Back Gate' },
+
+    // Central N-S Spine & Main Block Radial Approaches
+    n_mb_sw:       { x: 4,    z: 48,   label: 'Main Block SW (A-Wing)' },
+    n_mb_nw:       { x: -4,   z: -10,  label: 'Main Block NW (B-Wing)' },
+    n_mech_door:   { x: 46,   z: -14,  label: 'Mechanical Dept (D-Wing)' },
+    n_food_bite:   { x: 65,   z: -16,  label: 'Food Bite Canteen' },
+    n_cse_door:    { x: 56,   z: 50,   label: 'CSE / IDEA Lab (E-Wing)' },
+    n_mb_se:       { x: 48,   z: 62,   label: 'Main Block SE Junction' },
+    n_courts:      { x: 44,   z: 76,   label: 'Basketball & Sports Courts' },
+    n_oval_e:      { x: -24,  z: 18,   label: 'Main Ground East' },
+
+    // East Campus Road (Bus Park -> East Road -> Vignan School -> Main Gate)
+    n_bus:         { x: 88,   z: 4,    label: 'College Bus Parking' },
+    n_east_mid:    { x: 88,   z: 44,   label: 'East Campus Road' },
+    n_east_s:      { x: 80,   z: 96,   label: 'School–Gate Road' },
+    n_school:      { x: 108,  z: 44,   label: 'Vignan School' },
+  };
+
+  const EDGES = [
+    // South & West Ring Road
+    ['n_gate', 'n_sp_entry'], ['n_sp_entry', 'n_south_w'], ['n_south_w', 'n_oval_w_s'],
+    ['n_oval_w_s', 'n_mech_labs'], ['n_mech_labs', 'n_dh_door'], ['n_dh_door', 'n_bsh_door'], ['n_dh_door', 'n_oval_w_n'],
+    ['n_oval_w_n', 'n_nets'], ['n_nets', 'n_vipt_door'], ['n_vipt_door', 'n_nw_junc'], ['n_nw_junc', 'n_park'],
+    // Straight Central East-West Avenue (z = -42)
+    ['n_oval_w_n', 'n_av_w1'], ['n_av_w1', 'n_canteen_door'], ['n_av_w1', 'n_av_mid'],
+    ['n_av_mid', 'n_nb_door'], ['n_av_mid', 'n_av_e1'],
+    // North Perimeter Loop (around Play Ground & Sagara Block + East Back Gate)
+    ['n_nw_junc', 'n_n_west'], ['n_n_west', 'n_av_w1'], ['n_av_w1', 'n_pg_s'],
+    ['n_n_west', 'n_n_east'], ['n_n_east', 'n_e_mid_n'], ['n_e_mid_n', 'n_av_e1'],
+    ['n_e_mid_n', 'n_back_gate'], ['n_pg_s', 'n_nb_door'],
+    // Diagonal Spine through Annaporna Canteen & Main Block (Google Maps curve!)
+    ['n_sp_entry', 'n_courts'], ['n_courts', 'n_mb_se'], ['n_mb_se', 'n_cse_door'],
+    ['n_sp_entry', 'n_mb_sw'], ['n_mb_sw', 'n_oval_e'], ['n_oval_e', 'n_mb_nw'],
+    ['n_mb_nw', 'n_canteen_door'], ['n_mb_nw', 'n_mech_door'],
+    ['n_av_mid', 'n_mech_door'], ['n_mech_door', 'n_food_bite'], ['n_food_bite', 'n_bus'], ['n_cse_door', 'n_east_mid'],
+    ['n_mb_sw', 'n_mb_se'],
+    // East Campus Road
+    ['n_av_e1', 'n_bus'], ['n_bus', 'n_east_mid'], ['n_east_mid', 'n_school'],
+    ['n_east_mid', 'n_east_s'], ['n_east_s', 'n_gate'],
+  ];
+
+  const ADJ = {};
+  Object.keys(NODES).forEach(k => { ADJ[k] = []; });
+  EDGES.forEach(([a, b]) => {
+    const w = Math.hypot(NODES[a].x - NODES[b].x, NODES[a].z - NODES[b].z);
+    ADJ[a].push({ to: b, w }); ADJ[b].push({ to: a, w });
+  });
+
+  function shortestPath(s, e) {
+    if (!s || !e) return null;
+    if (s === e) return { nodes: [s], dist: 0 };
+    const dist = {}, prev = {}, vis = new Set();
+    Object.keys(NODES).forEach(k => dist[k] = Infinity);
+    dist[s] = 0;
+    while (true) {
+      let u = null, best = Infinity;
+      for (const k in dist) if (!vis.has(k) && dist[k] < best) { best = dist[k]; u = k; }
+      if (!u || u === e) break;
+      vis.add(u);
+      for (const ed of ADJ[u]) {
+        if (!vis.has(ed.to) && dist[u] + ed.w < dist[ed.to]) { dist[ed.to] = dist[u] + ed.w; prev[ed.to] = u; }
+      }
+    }
+    if (!Number.isFinite(dist[e])) return null;
+    const path = [];
+    for (let cur = e; cur; cur = prev[cur]) path.unshift(cur);
+    return { nodes: path, dist: dist[e] };
+  }
+
+  function resolveEndpoint(val) {
+    if (!val) return null;
+    if (val.startsWith('rm:')) {
+      const r = ROOMS.find(x => x.id === val.slice(3));
+      if (!r) return null;
+      const b = BLOCKS.find(x => x.id === r.block);
+      // Use wing-specific exterior entrance node for Main Block!
+      let entryNode = b.node;
+      if (r.block === 'main_block') {
+        if (r.wing === 'D') entryNode = 'n_mech_door';
+        else if (r.wing === 'E') entryNode = 'n_cse_door';
+        else if (r.wing === 'B') entryNode = 'n_mb_nw';
+        else entryNode = 'n_mb_sw';
+      }
+      return { kind: 'room', id: r.id, room: r, block: b, node: entryNode, label: `${r.code} — ${r.name}` };
+    }
+    const id = val.startsWith('blk:') ? val.slice(4) : val;
+    const b = BLOCKS.find(x => x.id === id);
+    if (!b) return null;
+    return { kind: 'block', id: b.id, room: null, block: b, node: b.node, label: b.name };
+  }
+
+  // =========================================================================
+  // 2. THEME & LIGHTING ENGINE
+  // =========================================================================
+  let lightingMode = 'day';
+  function isLightUI() { return !document.documentElement.classList.contains('dark'); }
+  function normalize(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
+  function shadeHex(hex, factor) {
+    let c = hex.replace('#', '');
+    if (c.length === 3) c = c.split('').map(ch => ch + ch).join('');
+    const num = parseInt(c, 16);
+    const r = Math.min(255, Math.max(0, Math.round(((num >> 16) & 255) * factor)));
+    const g = Math.min(255, Math.max(0, Math.round(((num >> 8) & 255) * factor)));
+    const b = Math.min(255, Math.max(0, Math.round((num & 255) * factor)));
+    return `rgb(${r},${g},${b})`;
+  }
+  function getPalette() {
+    const light = isLightUI();
+    if (lightingMode === 'dusk') {
+      return {
+        skyTop: '#302E29', skyBot: '#414B38',
+        slabTop: '#414B38', slabSide1: '#3A3731', slabSide2: '#302E29',
+        grass: '#536446', dirt: '#6E5B46',
+        road: '#544F46', roadLine: '#C4B9A6', walkway: '#7B7468',
+        sun: normalize([-0.45, 0.68, 0.52]), ambient: 0.58, diffuse: 0.46, winGlow: false,
+        routeGlow: '#C97957', routeCore: '#F7F3E9',
+        labelBg: 'rgba(48,46,41,0.92)', labelFg: '#E8DCC5', labelBorder: 'rgba(216,208,193,0.35)',
+        treeLeaves: ['#414B38', '#657B55', '#788B62'], roomWall: '#46433C',
+      };
+    }
+    if (lightingMode === 'golden') {
+      return {
+        skyTop: light ? '#E8DCC5' : '#3A3731', skyBot: light ? '#F7F3E9' : '#4B463C',
+        slabTop: '#9CB387', slabSide1: '#B6A58D', slabSide2: '#8F806B',
+        grass: '#A8C99A', dirt: '#D9B58B',
+        road: '#D2C9B8', roadLine: '#FFFFFF', walkway: '#FFFFFF',
+        sun: normalize([0.75, 0.46, 0.48]), ambient: 0.66, diffuse: 0.48, winGlow: false,
+        routeGlow: '#C97957', routeCore: '#F7F3E9',
+        labelBg: light ? 'rgba(247,243,233,0.94)' : 'rgba(48,46,41,0.92)',
+        labelFg: light ? '#302E29' : '#E8DCC5', labelBorder: 'rgba(182,165,141,0.55)',
+        treeLeaves: ['#657B55', '#788B62', '#8DA275'], roomWall: '#E8DCC5',
+      };
+    }
+    return {
+      skyTop: light ? '#EDE6D8' : '#302E29', skyBot: light ? '#F7F3E9' : '#3A3731',
+      slabTop: light ? '#E8DCC5' : '#414B38', slabSide1: light ? '#D2C9B8' : '#3A3731', slabSide2: light ? '#B6A58D' : '#302E29',
+      grass: light ? '#A8C99A' : '#536446', dirt: light ? '#D8C7AB' : '#6B5B47',
+      road: light ? '#D2C9B8' : '#544F46', roadLine: '#FFFFFF', walkway: light ? '#FFFFFF' : '#7D766B',
+      sun: normalize([0.55, 0.85, 0.45]), ambient: light ? 0.72 : 0.62, diffuse: light ? 0.34 : 0.40, winGlow: false,
+      routeGlow: '#C97957', routeCore: '#F7F3E9',
+      labelBg: light ? 'rgba(255,255,255,0.95)' : 'rgba(48,46,41,0.92)',
+      labelFg: light ? '#594F43' : '#E8DCC5', labelBorder: light ? 'rgba(182,165,141,0.55)' : 'rgba(216,208,193,0.32)',
+      treeLeaves: light ? ['#657B55', '#788B62', '#A8C99A'] : ['#414B38', '#657B55', '#788B62'], roomWall: '#FFFFFF',
+    };
+  }
+
+  // =========================================================================
+  // 3. 3D GEOMETRY PRIMITIVES (supports rotated angled wings!)
+  // =========================================================================
+  function makeFaceList() { return []; }
+
+  function pushBox(list, x1, x2, y1, y2, z1, z2, sideC, topC = null, hitId = null, opts = {}) {
+    const tc = topC || shadeHex(sideC, 1.08);
+    const faces = [
+      { pts: [[x1, y2, z1], [x2, y2, z1], [x2, y2, z2], [x1, y2, z2]], n: [0, 1, 0], c: tc },
+      { pts: [[x1, y1, z2], [x2, y1, z2], [x2, y2, z2], [x1, y2, z2]], n: [0, 0, 1], c: sideC },
+      { pts: [[x2, y1, z1], [x1, y1, z1], [x1, y2, z1], [x2, y2, z1]], n: [0, 0, -1], c: sideC },
+      { pts: [[x2, y1, z2], [x2, y1, z1], [x2, y2, z1], [x2, y2, z2]], n: [1, 0, 0], c: sideC },
+      { pts: [[x1, y1, z1], [x1, y1, z2], [x1, y2, z2], [x1, y2, z1]], n: [-1, 0, 0], c: sideC },
+    ];
+    faces.forEach(f => list.push({
+      pts: f.pts, n: f.n, baseColor: f.c, hitId,
+      stroke: opts.stroke !== undefined ? opts.stroke : 'rgba(48,46,41,0.12)',
+      lw: opts.lw || 0.6, alpha: opts.alpha ?? 1, noCull: !!opts.noCull,
+      isWindow: !!opts.isWindow, emissive: !!opts.emissive, depthBias: opts.depthBias || 0,
+    }));
+  }
+
+  // Rotated architectural wing centered at (cx, cz), length L along angleRad, width W, height H!
+  function pushRotBox(list, cx, cz, L, W, y1, y2, angleRad, sideC, topC, hitId = null, opts = {}) {
+    const ca = Math.cos(angleRad), sa = Math.sin(angleRad);
+    const pt = (u, y, v) => [cx + u * ca - v * sa, y, cz + u * sa + v * ca];
+    const nVec = (nu, nv) => [nu * ca - nv * sa, 0, nu * sa + nv * ca];
+    const hl = L / 2, hw = W / 2;
+    const tc = topC || shadeHex(sideC, 1.08);
+    // Top face
+    list.push({ pts: [pt(-hl, y2, -hw), pt(hl, y2, -hw), pt(hl, y2, hw), pt(-hl, y2, hw)], n: [0, 1, 0], baseColor: tc, hitId, stroke: 'rgba(48,46,41,0.12)', lw: 0.6 });
+    // 4 vertical walls
+    list.push({ pts: [pt(-hl, y1, hw), pt(hl, y1, hw), pt(hl, y2, hw), pt(-hl, y2, hw)], n: nVec(0, 1), baseColor: sideC, hitId, stroke: 'rgba(48,46,41,0.12)', lw: 0.6 });
+    list.push({ pts: [pt(hl, y1, -hw), pt(-hl, y1, -hw), pt(-hl, y2, -hw), pt(hl, y2, -hw)], n: nVec(0, -1), baseColor: sideC, hitId, stroke: 'rgba(48,46,41,0.12)', lw: 0.6 });
+    list.push({ pts: [pt(hl, y1, hw), pt(hl, y1, -hw), pt(hl, y2, -hw), pt(hl, y2, hw)], n: nVec(1, 0), baseColor: sideC, hitId, stroke: 'rgba(48,46,41,0.12)', lw: 0.6 });
+    list.push({ pts: [pt(-hl, y1, -hw), pt(-hl, y1, hw), pt(-hl, y2, hw), pt(-hl, y2, -hw)], n: nVec(-1, 0), baseColor: sideC, hitId, stroke: 'rgba(48,46,41,0.12)', lw: 0.6 });
+
+    // Window strips along long sides
+    if (opts.floors) {
+      const h = y2 - y1, eps = 0.14;
+      for (let fl = 0; fl < opts.floors; fl++) {
+        const fy1 = y1 + (fl + 0.34) * (h / opts.floors);
+        const fy2 = y1 + (fl + 0.76) * (h / opts.floors);
+        list.push({ pts: [pt(-hl + 1.4, fy1, hw + eps), pt(hl - 1.4, fy1, hw + eps), pt(hl - 1.4, fy2, hw + eps), pt(-hl + 1.4, fy2, hw + eps)], n: nVec(0, 1), baseColor: opts.winColor || '#A8C99A', isWindow: true, hitId, depthBias: -0.35, stroke: null });
+        list.push({ pts: [pt(hl - 1.4, fy1, -hw - eps), pt(-hl + 1.4, fy1, -hw - eps), pt(-hl + 1.4, fy2, -hw - eps), pt(hl - 1.4, fy2, -hw - eps)], n: nVec(0, -1), baseColor: opts.winColor || '#A8C99A', isWindow: true, hitId, depthBias: -0.35, stroke: null });
+      }
+    }
+
+    // Rooftop solar panel strips matching Google Maps Satellite!
+    if (opts.solar) {
+      for (let u = -hl + 3; u <= hl - 3; u += 4.5) {
+        list.push({ pts: [pt(u - 1.6, y2 + 0.35, -hw + 1.5), pt(u + 1.6, y2 + 0.35, -hw + 1.5), pt(u + 1.6, y2 + 0.35, hw - 1.5), pt(u - 1.6, y2 + 0.35, hw - 1.5)], n: [0, 1, 0], baseColor: '#657B55', hitId, stroke: '#A8C99A', lw: 0.5, depthBias: -0.2 });
+      }
+    }
+  }
+
+  // Curved Arc Building (for Annaporna Canteen C-shape & Main Block Rotunda Spine!)
+  function pushArcWall(list, cx, cz, rIn, rOut, aStart, aEnd, segs, y1, y2, sideC, topC, hitId = null) {
+    for (let i = 0; i < segs; i++) {
+      const a0 = aStart + (i / segs) * (aEnd - aStart);
+      const a1 = aStart + ((i + 1) / segs) * (aEnd - aStart);
+      const am = (a0 + a1) / 2;
+      const p0i = [cx + Math.cos(a0) * rIn, y1, cz + Math.sin(a0) * rIn];
+      const p1i = [cx + Math.cos(a1) * rIn, y1, cz + Math.sin(a1) * rIn];
+      const p0o = [cx + Math.cos(a0) * rOut, y1, cz + Math.sin(a0) * rOut];
+      const p1o = [cx + Math.cos(a1) * rOut, y1, cz + Math.sin(a1) * rOut];
+      const t0i = [p0i[0], y2, p0i[2]], t1i = [p1i[0], y2, p1i[2]];
+      const t0o = [p0o[0], y2, p0o[2]], t1o = [p1o[0], y2, p1o[2]];
+      // Top
+      list.push({ pts: [t0i, t0o, t1o, t1i], n: [0, 1, 0], baseColor: topC, hitId, stroke: 'rgba(48,46,41,0.1)', lw: 0.5 });
+      // Outer & inner walls
+      list.push({ pts: [p0o, p1o, t1o, t0o], n: [Math.cos(am), 0, Math.sin(am)], baseColor: sideC, hitId, stroke: 'rgba(48,46,41,0.08)', lw: 0.4 });
+      list.push({ pts: [p1i, p0i, t0i, t1i], n: [-Math.cos(am), 0, -Math.sin(am)], baseColor: sideC, hitId, stroke: 'rgba(48,46,41,0.08)', lw: 0.4 });
+      if (i === 0) list.push({ pts: [p0i, p0o, t0o, t0i], n: [Math.sin(a0), 0, -Math.cos(a0)], baseColor: sideC, hitId, stroke: 'rgba(48,46,41,0.1)' });
+      if (i === segs - 1) list.push({ pts: [p1o, p1i, t1i, t1o], n: [-Math.sin(a1), 0, Math.cos(a1)], baseColor: sideC, hitId, stroke: 'rgba(48,46,41,0.1)' });
+    }
+  }
+
+  function pushQuad(list, pts, color, n = null, hitId = null, stroke = null, noCull = false, emissive = false, alpha = 1) {
+    if (!n) {
+      const u = [pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2]];
+      const v = [pts[2][0] - pts[0][0], pts[2][1] - pts[0][1], pts[2][2] - pts[0][2]];
+      n = normalize([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]);
+    }
+    list.push({ pts, n, baseColor: color, hitId, stroke, lw: 0.6, noCull, emissive, alpha, depthBias: 0 });
+  }
+
+  function renderFaceList(list, basis, pal, highlightId, extraDraw = null) {
+    const q = [];
+    for (let i = 0; i < list.length; i++) {
+      const f = list[i];
+      const p0 = f.pts[0];
+      if (!f.noCull && (basis.ex - p0[0]) * f.n[0] + (basis.ey - p0[1]) * f.n[1] + (basis.ez - p0[2]) * f.n[2] <= 0) continue;
+      const proj = [];
+      let sumZ = 0, ok = true;
+      for (let j = 0; j < f.pts.length; j++) {
+        const pr = projectPoint(f.pts[j][0], f.pts[j][1], f.pts[j][2], basis);
+        if (!pr) { ok = false; break; }
+        proj.push(pr); sumZ += pr.z;
+      }
+      if (!ok) continue;
+      const ndl = Math.max(0, f.n[0] * pal.sun[0] + f.n[1] * pal.sun[1] + f.n[2] * pal.sun[2]);
+      const col = f.emissive ? f.baseColor
+        : (f.isWindow && pal.winGlow) ? '#E8DCC5'
+        : shadeHex(f.baseColor, pal.ambient + pal.diffuse * ndl);
+      q.push({
+        depth: sumZ / proj.length + (f.depthBias || 0), proj, col,
+        stroke: (f.hitId && f.hitId === highlightId) ? '#D9B58B' : f.stroke,
+        lw: (f.hitId && f.hitId === highlightId) ? 1.5 : (f.lw || 0.6),
+        alpha: f.alpha ?? 1, hitId: f.hitId, hl: !!(f.hitId && f.hitId === highlightId),
+      });
+    }
+    if (extraDraw) extraDraw(q);
+    q.sort((a, b) => b.depth - a.depth);
+    const hits = [];
+    for (let i = 0; i < q.length; i++) {
+      const it = q[i];
+      if (it.draw) { it.draw(); continue; }
+      const p = it.proj;
+      ctx.globalAlpha = it.alpha;
+      ctx.beginPath(); ctx.moveTo(p[0].x, p[0].y);
+      for (let k = 1; k < p.length; k++) ctx.lineTo(p[k].x, p[k].y);
+      ctx.closePath(); ctx.fillStyle = it.col; ctx.fill();
+      if (it.hl) { ctx.fillStyle = 'rgba(245,158,11,0.16)'; ctx.fill(); }
+      if (it.stroke) { ctx.strokeStyle = it.stroke; ctx.lineWidth = it.lw; ctx.stroke(); }
+      ctx.globalAlpha = 1;
+      if (it.hitId) hits.push({ id: it.hitId, pts: p });
+    }
+    return hits;
+  }
+
+  // =========================================================================
+  // 4. GOOGLE MAPS–ACCURATE 3D CAMPUS SCENE BUILDER
+  // =========================================================================
+  const CAMPUS_GROUND = [];
+  const CAMPUS_SOLIDS = [];
+  const CAMPUS_TREES = [];
+
+  function addGroundQuad(x1, z1, x2, z2, y, color, stroke = null, lw = 1) {
+    CAMPUS_GROUND.push({ pts: [[x1, y, z1], [x2, y, z1], [x2, y, z2], [x1, y, z2]], color, stroke, lw, layer: y });
+  }
+  function addEllipse(cx, cz, rx, rz, segs, y, color, stroke = null, lw = 1) {
+    const pts = [];
+    for (let i = 0; i < segs; i++) { const a = (i / segs) * Math.PI * 2; pts.push([cx + Math.cos(a) * rx, y, cz + Math.sin(a) * rz]); }
+    CAMPUS_GROUND.push({ pts, color, stroke, lw, layer: y });
+  }
+
+  function buildCampus() {
+    // 1. MAIN GROUND (Cricket & Athletic Track, West-Center, N-S elongated!)
+    addEllipse(-62, 16, 35, 58, 36, 0.08, '#b48a64', '#FFFFFF', 1.2); // running track / outer ring
+    addEllipse(-62, 16, 28, 49, 36, 0.11, '#4f8f47', 'rgba(255,255,255,0.65)', 1.0); // turf field
+    addGroundQuad(-64, 4, -60, 28, 0.14, '#d9c098', '#a0845c', 0.7); // N-S cricket pitch
+
+    // 2. PLAY GROUND & KABADDI COURT (North-Center, immediately West of Sagara Block!)
+    addGroundQuad(-28, -112, 48, -50, 0.08, '#c8ab87', '#D8D0C1', 0.8); // sandy open playground
+    addGroundQuad(-20, -90, -2, -74, 0.12, '#a16207', '#ffffff', 1.0); // Kabaddi court
+
+    // 3. VIIT DARITHRI BLOCK (Long N-S 5-story block: G + 4F, directly WEST of Main Ground!)
+    pushBox(CAMPUS_SOLIDS, -118, -101, 0, 21, -30, 34, '#f3f0ea', '#D8C7AB', 'dharithri');
+    pushBox(CAMPUS_SOLIDS, -118.4, -100.6, 21, 22.2, -30.4, 34.4, '#788B62', '#788B62', 'dharithri');
+    // 5-story window bands on East face (facing Main Ground)
+    for (let fl = 0; fl < 5; fl++) {
+      const fy1 = 1.6 + fl * 4.0, fy2 = fy1 + 2.0;
+      pushQuad(CAMPUS_SOLIDS, [[-100.85, fy1, 32], [-100.85, fy1, -28], [-100.85, fy2, -28], [-100.85, fy2, 32]], '#A8C99A', [1, 0, 0], 'dharithri');
+    }
+    // Center Entry Porch on East Face of Dharithri Block!
+    pushBox(CAMPUS_SOLIDS, -101, -98.2, 0, 4.2, -2, 6, '#657B55', '#657B55', 'dharithri');
+    // Vignan's BS&H Department attached to West/SW side of Darithri!
+    pushBox(CAMPUS_SOLIDS, -133, -118, 0, 13.5, 4, 34, '#eae6df', '#D8D0C1', 'bsh_dept');
+    pushBox(CAMPUS_SOLIDS, -133.4, -118, 13.5, 14.5, 3.6, 34.4, '#788B62', '#B9C5B8', 'bsh_dept');
+
+    // 3b. MECHANICAL LABS (Beside South Side of Dharithri Block!)
+    pushBox(CAMPUS_SOLIDS, -130, -102, 0, 7.6, 40, 56, '#E8DCC5', '#D8C7AB', 'mech_labs');
+    pushBox(CAMPUS_SOLIDS, -130.4, -101.6, 7.6, 8.6, 39.6, 56.4, '#657B55', '#788B62', 'mech_labs');
+    [-124, -116, -108].forEach(lx => pushBox(CAMPUS_SOLIDS, lx - 2.2, lx + 2.2, 8.6, 9.6, 43, 53, '#B9C5B8', '#E5ECDD', 'mech_labs'));
+
+    // 4. VIGNAN CRICKET NETS (North of Darithri / West of Main Ground!)
+    addGroundQuad(-118, -56, -98, -46, 0.12, '#657B55', '#E8DCC5', 0.9);
+    [-114, -109, -104].forEach(nx => pushBox(CAMPUS_SOLIDS, nx, nx + 0.3, 0, 3.4, -55.5, -46.5, '#D8C7AB', '#FFFFFF', 'cricket_nets', { alpha: 0.7 }));
+
+    // 5. VIPT / PHARMACY BLOCK ("VIGNAN INSTITUTE OF..." — NW Corner!)
+    pushBox(CAMPUS_SOLIDS, -124, -104, 0, 14.5, -114, -62, '#FFFFFF', '#D8C7AB', 'vipt');
+    pushBox(CAMPUS_SOLIDS, -104, -84, 0, 14.5, -114, -96, '#FFFFFF', '#D8C7AB', 'vipt');
+    pushBox(CAMPUS_SOLIDS, -124.4, -103.6, 14.5, 15.6, -114.4, -61.6, '#657B55', '#788B62', 'vipt');
+    // Open lawn east of VIPT
+    addGroundQuad(-82, -112, -38, -58, 0.08, '#95ab73', '#D8C7AB', 0.7);
+
+    // 6. GIRLS HOSTEL (NW Corner!)
+    addGroundQuad(-128, -142, -76, -120, 0.10, '#657B55', '#a3e635', 0.8);
+    pushBox(CAMPUS_SOLIDS, -124, -102, 0, 11, -144, -128, '#E8DCC5', '#B6A58D', 'park');
+
+    // 7. SAGARA BLOCK (HUGE L-Shaped 5-story block North-Center, East of Play Ground!)
+    pushBox(CAMPUS_SOLIDS, 12, 80, 0, 23, -112, -88, '#ebe6dd', '#d6cfc2', 'new_block');
+    pushBox(CAMPUS_SOLIDS, 52, 80, 0, 23, -88, -56, '#ebe6dd', '#d6cfc2', 'new_block');
+    pushBox(CAMPUS_SOLIDS, 11.5, 80.5, 23, 24.4, -112.5, -87.5, '#C97957', '#C97957', 'new_block');
+    pushBox(CAMPUS_SOLIDS, 51.5, 80.5, 23, 24.4, -88, -55.5, '#C97957', '#C97957', 'new_block');
+    // 5-story window bands on South & West faces
+    for (let fl = 0; fl < 5; fl++) {
+      const fy1 = 1.8 + fl * 4.2, fy2 = fy1 + 2.1;
+      pushQuad(CAMPUS_SOLIDS, [[14, fy1, -87.7], [51, fy1, -87.7], [51, fy2, -87.7], [14, fy2, -87.7]], '#B9C5B8', [0, 0, 1], 'new_block');
+      pushQuad(CAMPUS_SOLIDS, [[51.7, fy1, -58], [51.7, fy1, -86], [51.7, fy2, -86], [51.7, fy2, -58]], '#B9C5B8', [-1, 0, 0], 'new_block');
+      pushQuad(CAMPUS_SOLIDS, [[54, fy1, -55.7], [78, fy1, -55.7], [78, fy2, -55.7], [54, fy2, -55.7]], '#B9C5B8', [0, 0, 1], 'new_block');
+    }
+
+    // 7b. SA Side Entry Canopy on Sagara Block!
+    pushBox(CAMPUS_SOLIDS, 22, 34, 0, 4.5, -88, -84.2, '#657B55', '#657B55', 'new_block');
+    // 7c. BACK GATE (East Entry beside Sagara Block!)
+    pushBox(CAMPUS_SOLIDS, 99, 105, 0, 4.0, -91, -77, '#C97957', '#788B62', 'back_gate');
+    [-89.5, -80.3].forEach(bz => pushBox(CAMPUS_SOLIDS, 97, 99.2, 0, 4.8, bz, bz + 1.8, '#D8C7AB', '#C97957', 'back_gate'));
+
+    // 8. ANNAPORNA CANTEEN (Distinctive C-Shaped curved cream building NW of Main Block!)
+    pushArcWall(CAMPUS_SOLIDS, -10, -22, 6.2, 12.6, Math.PI * 0.42, Math.PI * 1.58, 10, 0, 6.2, '#F7F3E9', '#e7d5b1', 'canteen');
+
+    // 8b. FOOD BITE CANTEEN (Beside Mechanical Dept D-Wing!)
+    pushBox(CAMPUS_SOLIDS, 59, 70, 0, 5.2, -11, -1, '#F7F3E9', '#e7d5b1', 'food_bite');
+    pushBox(CAMPUS_SOLIDS, 58.6, 70.4, 5.2, 6.1, -11.4, -0.6, '#C97957', '#C97957', 'food_bite');
+
+    // 9. ICONIC RADIAL / STAR MAIN BLOCK (REAL GOOGLE MAPS SHAPE + ROOFTOP SOLAR PANELS!)
+    // Center rotunda courtyard at (24, 26)
+    addEllipse(24, 26, 12, 12, 20, 0.14, '#D8C7AB', '#B6A58D', 0.8);
+    // Central curved semi-circular spine (wrapping courtyard — G + 4F)
+    pushArcWall(CAMPUS_SOLIDS, 24, 26, 10.5, 19.5, -Math.PI * 0.85, Math.PI * 0.35, 12, 0, 22, '#FFFFFF', '#D8C7AB', 'main_block');
+    pushArcWall(CAMPUS_SOLIDS, 24, 26, 10.2, 19.8, -Math.PI * 0.85, Math.PI * 0.35, 12, 22, 23, '#C97957', '#C97957', 'main_block');
+
+    // Wing A (SW — Main Red Pin & Admin / A-03 / A-22 — G + 4F)
+    pushRotBox(CAMPUS_SOLIDS, 10, 44, 34, 13.5, 0, 22.5, Math.PI * 0.72, '#FFFFFF', '#D8C7AB', 'main_block', { floors: 5, solar: true });
+    // Wing B (NW pointing toward Main Ground & Annaporna Canteen — G + 5F!)
+    pushRotBox(CAMPUS_SOLIDS, 4, 8, 30, 12.5, 0, 26.2, Math.PI * 1.25, '#FFFFFF', '#D8C7AB', 'main_block', { floors: 6, solar: true });
+    // Wing D (NE — Mechanical Department, part of Main Block — G + 4F)
+    pushRotBox(CAMPUS_SOLIDS, 42, 4, 32, 12.5, 0, 21.5, -Math.PI * 0.28, '#FFFFFF', '#B6A58D', 'main_block', { floors: 5, solar: true });
+    // Wing C (West — Central Hub / Library Wing — G + 4F)
+    pushRotBox(CAMPUS_SOLIDS, -2, 27, 26, 12.5, 0, 22.0, Math.PI * 1.01, '#FFFFFF', '#D8C7AB', 'main_block', { floors: 5, solar: true });
+    // Wing F (Wide East-NE Solar Array Wing — G + 4F)
+    pushRotBox(CAMPUS_SOLIDS, 48, 22, 34, 16.5, 0, 21.8, -Math.PI * 0.12, '#FFFFFF', '#D8C7AB', 'main_block', { floors: 5, solar: true });
+    // Wing E (SE — CSE Dept & AICTE IDEA Lab, part of Main Block — G + 4F)
+    pushRotBox(CAMPUS_SOLIDS, 48, 42, 30, 13, 0, 21.5, Math.PI * 0.30, '#E5ECDD', '#D8C7AB', 'main_block', { floors: 5, solar: true, winColor: '#788B62' });
+
+    // 10. COLLEGE BUS PARKING (East/NE of Main Block with yellow Vignan buses!)
+    addGroundQuad(74, -14, 102, 20, 0.09, '#8C8273', '#B6A58D', 0.8);
+    [-8, 0, 8, 15].forEach(bz => {
+      pushBox(CAMPUS_SOLIDS, 78, 92, 0.2, 3.2, bz - 1.8, bz + 1.8, '#D9B58B', '#E8DCC5', 'bus_park');
+    });
+
+    // 11. BASKETBALL & SPORTS COURTS (SE of Main Block, beside Students Parking!)
+    addGroundQuad(26, 74, 46, 94, 0.12, '#b91c1c', '#FFFFFF', 1.1); // red court
+    addGroundQuad(48, 72, 68, 92, 0.12, '#C97957', '#FFFFFF', 1.1); // blue basketball court
+    addEllipse(58, 82, 3, 3, 12, 0.15, '#C97957', '#ffffff', 0.8);
+
+    // 12. VIGNAN'S STUDENTS PARKING (P) (South of Main Block & Courts!)
+    addGroundQuad(-10, 94, 28, 114, 0.09, '#594F43', '#B6A58D', 0.8);
+    for (let bx = -6; bx <= 24; bx += 5) {
+      pushBox(CAMPUS_SOLIDS, bx, bx + 2.2, 0.1, 1.4, 99, 105, '#D8C7AB', '#E8DCC5', 'students_parking');
+    }
+
+    // 13. MAIN GATE (SE along Duvvada Road!)
+    pushBox(CAMPUS_SOLIDS, 34, 52, 0, 4.0, 114, 120, '#C97957', '#788B62', 'auto_stand');
+    [35.5, 48.5].forEach(ax => pushBox(CAMPUS_SOLIDS, ax, ax + 2.2, 0, 4.8, 119.5, 122.2, '#D8C7AB', '#C97957', 'auto_stand'));
+
+    // 14. VIGNAN SCHOOL (U-Shaped East Campus!)
+    pushBox(CAMPUS_SOLIDS, 112, 124, 0, 14, 18, 62, '#E8DCC5', '#D8C7AB', 'school');
+    pushBox(CAMPUS_SOLIDS, 124, 152, 0, 14, 48, 62, '#E8DCC5', '#D8C7AB', 'school');
+    pushBox(CAMPUS_SOLIDS, 140, 152, 0, 14, 18, 48, '#E8DCC5', '#D8C7AB', 'school');
+    addGroundQuad(125, 22, 139, 47, 0.12, '#84cc16', '#D8C7AB', 0.6);
+
+    // 16. SOUTHERN RAILWAY TRACKS (angled SW -> NE right outside Duvvada Rd!)
+    // Drawn directly in renderCampusFrame for crisp parallel steel rails!
+
+    // 17. TREES (matching dense green belts in Google Maps Satellite!)
+    [
+      [-98, 78], [-82, 86], [-48, 92], [-22, 92], [72, 94], [98, 86],
+      [-98, -36], [-80, -36], [-44, -46], [6, -46], [66, -46], [96, -46],
+      [-34, -68], [-34, -92], [-34, -112], [6, -124], [28, -124], [74, -124],
+      [96, -110], [98, -68], [96, -54], [104, -14], [104, 18], [104, 66],
+      [-22, 42], [-22, 12], [-22, -8], [18, 76], [74, 66],
+      [-128, -48], [-128, -28], [-126, -122], [-108, -124], [-86, -124],
+      [148, 4], [148, 74], [116, 74],
+    ].forEach(([x, z], i) => CAMPUS_TREES.push({ x, z, h: 4.5 + (i % 3) * 1.1, r: 3.1 + (i % 3) * 0.55, t: i % 3 }));
+  }
+  buildCampus();
+
+  // =========================================================================
+  // 5. FLOOR CUTAWAY BUILDER (Main Block A–E, Sagara Block L, Darithri!)
+  // =========================================================================
+  let fpBlockId = 'main_block';
+  let fpFloorView = 'exploded';
+
+  function buildFloorplanScene(blockId, floorView, activeRoomId, pal) {
+    const meta = BLOCK_META[blockId] || BLOCK_META.main_block;
+    const hw = meta.w / 2, hd = meta.d / 2;
+    const faces = makeFaceList(), labelAnchors = [];
+    const epA = resolveEndpoint(routeFromVal), epB = resolveEndpoint(routeToVal);
+    const startRoom = (epA && epA.kind === 'room' && epA.room.block === blockId) ? epA.room : null;
+    const endRoom = (epB && epB.kind === 'room' && epB.room.block === blockId) ? epB.room : (ROOMS.find(r => r.id === activeRoomId && r.block === blockId) || null);
+
+    const floorList = (typeof floorView === 'number') ? [floorView] : Array.from({ length: meta.floors }, (_, i) => i);
+    const floorGap = floorView === 'exploded' ? 18 : 8.2;
+    const wallH = floorView === 'stacked' ? 6.4 : 5.4;
+
+    floorList.forEach(fl => {
+      const yBase = (typeof floorView === 'number') ? 0 : fl * floorGap;
+      const isTarget = endRoom && endRoom.floor === fl;
+
+      // Distinct block floorplate shape!
+      if (blockId === 'main_block') {
+        // EXACT RADIAL / STAR MAIN BLOCK SHAPE (G+4F on A,C,D,E,F; G+5F on B Wing!)
+        const activeWings = (fl === 5) ? ['B'] : ['A', 'B', 'C', 'D', 'E', 'F'];
+        if (fl < 5) {
+          // Open stone courtyard + full circular ring hub floorplate + ring corridor
+          pushArcWall(faces, 0, 0, 0.4, 13.2, 0, Math.PI * 2, 20, yBase - 0.9, yBase - 0.12, '#D8C7AB', '#E8DCC5');
+          pushArcWall(faces, 0, 0, 13, 26.2, 0, Math.PI * 2, 24, yBase - 1.0, yBase, '#B6A58D', isTarget ? '#DCE8D4' : '#E8DCC5');
+          pushArcWall(faces, 0, 0, 16, 24, 0, Math.PI * 2, 24, yBase, yBase + 0.10, '#D8C7AB', '#D8C7AB');
+        } else {
+          // 5th Floor hub landing connecting stairs (North, -pi/2) to B Wing (1.29*pi)
+          pushArcWall(faces, 0, 0, 13, 26.2, Math.PI * 1.18, Math.PI * 1.62, 10, yBase - 1.0, yBase, '#B6A58D', isTarget ? '#DCE8D4' : '#E8DCC5');
+          pushArcWall(faces, 0, 0, 16, 24, Math.PI * 1.18, Math.PI * 1.62, 10, yBase, yBase + 0.10, '#D8C7AB', '#D8C7AB');
+        }
+
+        // Radiating Wing Floorplates + Side Corridors + Wing Labels
+        activeWings.forEach(w => {
+          const a = MB_WING_ANGLES[w], ca = Math.cos(a), sa = Math.sin(a);
+          pushRotBox(faces, 52 * ca, 52 * sa, 60, 18, yBase - 1.0, yBase, a, '#B6A58D', isTarget ? '#DCE8D4' : '#E8DCC5');
+          // Side corridor along each wing (v: -8 .. -2.5, centerline -5.25)
+          const p1 = mbWingPt(w, 20, yBase + 0.09, -2.5), p2 = mbWingPt(w, 80, yBase + 0.09, -2.5);
+          const p3 = mbWingPt(w, 80, yBase + 0.09, -8.0), p4 = mbWingPt(w, 20, yBase + 0.09, -8.0);
+          pushQuad(faces, [p1, p2, p3, p4], '#D8C7AB', [0, 1, 0]);
+          if (fl === floorList[0] || fl === 5) {
+            const lp = mbWingPt(w, 91, yBase + 2.0, 0);
+            labelAnchors.push({ text: fl === 5 ? 'B WING 5F (6)' : `${w} WING (6)`, x: lp[0], y: lp[1], z: lp[2], fixed: true, align: 'center' });
+          }
+        });
+
+        labelAnchors.push({ text: fl === 5 ? '5th Floor (B Wing)' : FLOOR_NAMES[fl], x: fl === 5 ? -66 : -94, y: yBase + 2.5, z: fl === 5 ? -56 : -18, fixed: true, align: 'right' });
+        if (fl === 0) {
+          // Green Main Front Entrance at the wide South opening (90°)
+          pushBox(faces, -4.5, 4.5, yBase, yBase + 1.5, 23.5, 28.5, '#657B55', '#657B55', null);
+          labelAnchors.push({ text: 'ENTRY (Main Front)', x: 0, y: yBase + 3.2, z: 33, fixed: true, align: 'center' });
+        }
+      } else if (blockId === 'new_block') {
+        // L-shaped Sagara Block floorplate (SA E–W wing + SB N–S wing!)
+        pushBox(faces, -44, 40, yBase - 1.0, yBase, -28, 4, '#B6A58D', isTarget ? '#E8DCC5' : '#E8DCC5');
+        pushBox(faces, 10, 40, yBase - 1.0, yBase, 4, 48, '#B6A58D', isTarget ? '#E8DCC5' : '#E8DCC5');
+        // L-shaped central corridors: SA (z: -16..-8) & SB (x: 21..29)
+        pushQuad(faces, [[-42, yBase + 0.08, -8], [29, yBase + 0.08, -8], [29, yBase + 0.08, -16], [-42, yBase + 0.08, -16]], '#D8C7AB', [0, 1, 0]);
+        pushQuad(faces, [[21, yBase + 0.08, 46], [29, yBase + 0.08, 46], [29, yBase + 0.08, -16], [21, yBase + 0.08, -16]], '#D8C7AB', [0, 1, 0]);
+        labelAnchors.push({ text: FLOOR_NAMES[fl], x: -46, y: yBase + 2.5, z: -12, fixed: true, align: 'right' });
+        if (fl === 0) {
+          pushBox(faces, -45.2, -41.6, yBase, yBase + 1.4, -15.5, -8.5, '#657B55', '#657B55', null);
+          labelAnchors.push({ text: 'ENTRY (SA Side)', x: -44, y: yBase + 3.2, z: -19, fixed: true, align: 'center' });
+        }
+        if (fl === floorList[0]) {
+          labelAnchors.push({ text: 'SA · NORTH (4)', x: -18, y: yBase + 1.8, z: -31, fixed: true, align: 'center' });
+          labelAnchors.push({ text: 'SA · SOUTH (4)', x: -18, y: yBase + 1.8, z: 7, fixed: true, align: 'center' });
+          labelAnchors.push({ text: 'SB · WEST (4)', x: 14, y: yBase + 1.8, z: 51, fixed: true, align: 'center' });
+          labelAnchors.push({ text: 'SB · EAST (4)', x: 36, y: yBase + 1.8, z: 51, fixed: true, align: 'center' });
+        }
+      } else {
+        pushBox(faces, -hw, hw, yBase - 1.0, yBase, -hd, hd, '#B6A58D', isTarget ? '#DCE8D4' : '#E8DCC5');
+        // Main Corridor runner (North–South corrX for Dharithri; West–East corrZ otherwise!)
+        if (meta.corrX) {
+          pushQuad(faces, [[meta.corrX[0], yBase + 0.08, hd - 2], [meta.corrX[1], yBase + 0.08, hd - 2], [meta.corrX[1], yBase + 0.08, -hd + 2], [meta.corrX[0], yBase + 0.08, -hd + 2]], '#D8C7AB', [0, 1, 0]);
+          if (meta.centerEntry) {
+            pushQuad(faces, [[0, yBase + 0.09, 4], [hw, yBase + 0.09, 4], [hw, yBase + 0.09, -4], [0, yBase + 0.09, -4]], '#D8C7AB', [0, 1, 0]);
+            if (fl === 0) {
+              pushBox(faces, hw - 1.5, hw + 2.0, yBase, yBase + 1.4, -3.5, 3.5, '#657B55', '#657B55', null);
+              labelAnchors.push({ text: 'ENTRY (Center)', x: hw + 4, y: yBase + 3.0, z: 0, fixed: true, align: 'left' });
+            }
+          }
+          labelAnchors.push({ text: FLOOR_NAMES[fl], x: -hw - 6, y: yBase + 2.5, z: 0, fixed: true, align: 'right' });
+          if (fl === floorList[0]) {
+            labelAnchors.push({ text: 'NORTH · DB Side (6)', x: 0, y: yBase + 1.8, z: -hd - 4, fixed: true, align: 'center' });
+            labelAnchors.push({ text: 'SOUTH · DA Side (6)', x: 0, y: yBase + 1.8, z: hd + 4, fixed: true, align: 'center' });
+          }
+        } else {
+          pushQuad(faces, [[-hw + 2, yBase + 0.08, meta.corrZ[1]], [hw - 2, yBase + 0.08, meta.corrZ[1]], [hw - 2, yBase + 0.08, meta.corrZ[0]], [-hw + 2, yBase + 0.08, meta.corrZ[0]]], '#D8C7AB', [0, 1, 0]);
+          labelAnchors.push({ text: FLOOR_NAMES[fl], x: -hw - 8, y: yBase + 2.5, z: 0, fixed: true, align: 'right' });
+        }
+      }
+
+      // Central Staircase/Lift Core
+      const sx = meta.stairsX, sz = meta.stairsZ || 0;
+      pushBox(faces, sx - 2.5, sx + 2.5, yBase, yBase + wallH * 0.9, sz - 2.5, sz + 2.5, '#D9B58B', '#fbbf24', null, { alpha: 0.72, stroke: '#C97957' });
+
+      ROOMS.filter(r => r.block === blockId && r.floor === fl).forEach(rm => {
+        const isSel = (rm.id === activeRoomId || (endRoom && rm.id === endRoom.id));
+        const tc = ROOM_TYPES[rm.type].color;
+        const fc = isSel ? '#E8DCC5' : (rm.type === 'library' ? '#F7F3E9' : rm.type === 'auditorium' ? '#E8DCC5' : rm.type === 'washroom_men' ? '#E5ECDD' : rm.type === 'washroom_women' ? '#F1DFD6' : rm.type === 'staffroom' ? '#EFE8D8' : '#FFFFFF');
+        const wc = isSel ? '#D9B58B' : tc;
+        const wt = 0.5, wh = isSel ? wallH + 0.8 : wallH * 0.78;
+
+        if (meta.radialSixWing) {
+          // Draw rotated classroom inside its exact radial Main Block wing (A–F)!
+          const w = rm.wing, slot = mbSlotOf(rm), a = MB_WING_ANGLES[w];
+          const u1 = 26 + slot * 9, u2 = u1 + 9, uMid = (u1 + u2) / 2;
+          const v1 = -2.5, v2 = 8.0, vMid = (v1 + v2) / 2;
+          // Floor quad
+          pushQuad(faces, [mbWingPt(w, u1, yBase + 0.14, v2), mbWingPt(w, u2, yBase + 0.14, v2), mbWingPt(w, u2, yBase + 0.14, v1), mbWingPt(w, u1, yBase + 0.14, v1)], fc, [0, 1, 0], 'rm:' + rm.id, isSel ? '#C97957' : 'rgba(48,46,41,0.2)');
+          // 4 rotated perimeter walls
+          const pS = mbWingPt(w, uMid, 0, v1 + wt / 2), pN = mbWingPt(w, uMid, 0, v2 - wt / 2);
+          const pW = mbWingPt(w, u1 + wt / 2, 0, vMid), pE = mbWingPt(w, u2 - wt / 2, 0, vMid);
+          pushRotBox(faces, pS[0], pS[2], 9, wt, yBase, yBase + wh, a, pal.roomWall, wc, 'rm:' + rm.id);
+          pushRotBox(faces, pN[0], pN[2], 9, wt, yBase, yBase + wh, a, pal.roomWall, wc, 'rm:' + rm.id);
+          pushRotBox(faces, pW[0], pW[2], wt, 10.5, yBase, yBase + wh, a, pal.roomWall, wc, 'rm:' + rm.id);
+          pushRotBox(faces, pE[0], pE[2], wt, 10.5, yBase, yBase + wh, a, pal.roomWall, wc, 'rm:' + rm.id);
+          // Mini furniture inside selected room or single-floor view
+          if (isSel || typeof floorView === 'number') {
+            if (rm.type === 'lecture' || rm.type === 'comp_lab') {
+              [-2.2, 1.0, 4.2].forEach(dv => {
+                const fp = mbWingPt(w, uMid, 0, dv);
+                pushRotBox(faces, fp[0], fp[2], 5.6, 1.15, yBase + 0.2, yBase + 1.1, a, rm.type === 'comp_lab' ? '#594F43' : '#A8C99A', rm.type === 'comp_lab' ? '#B9C5B8' : '#D8C7AB', 'rm:' + rm.id);
+              });
+            } else if (rm.type === 'library') {
+              [-2.2, 1.4, 4.8].forEach(dv => {
+                const fp = mbWingPt(w, uMid, 0, dv);
+                pushRotBox(faces, fp[0], fp[2], 6.2, 1.1, yBase + 0.2, yBase + 2.6, a, '#594F43', '#C97957', 'rm:' + rm.id);
+              });
+            } else if (rm.type === 'staffroom') {
+              [-1.4, 3.6].forEach(dv => {
+                [-1.8, 1.8].forEach(du => {
+                  const fp = mbWingPt(w, uMid + du, 0, dv);
+                  pushRotBox(faces, fp[0], fp[2], 2.8, 2.0, yBase + 0.2, yBase + 1.3, a, '#7C6A52', '#D9B58B', 'rm:' + rm.id);
+                });
+              });
+            } else if (rm.type === 'washroom_men' || rm.type === 'washroom_women') {
+              const stallCol = rm.type === 'washroom_men' ? '#6E8570' : '#C4846B';
+              [-2.2, 0.2, 2.6].forEach(du => {
+                const sp = mbWingPt(w, uMid + du, 0, 5.2);
+                pushRotBox(faces, sp[0], sp[2], 1.8, 2.2, yBase + 0.2, yBase + 2.2, a, stallCol, '#FFFFFF', 'rm:' + rm.id);
+              });
+              const sink = mbWingPt(w, uMid, 0, -0.5);
+              pushRotBox(faces, sink[0], sink[2], 5.6, 1.2, yBase + 0.2, yBase + 1.3, a, '#D8D0C1', '#FFFFFF', 'rm:' + rm.id);
+            } else if (rm.type === 'auditorium') {
+              const st = mbWingPt(w, uMid, 0, -0.6);
+              pushRotBox(faces, st[0], st[2], 6.2, 2.0, yBase + 0.2, yBase + 1.4, a, '#B16445', '#C97957', 'rm:' + rm.id);
+              [2.6, 5.2].forEach(dv => {
+                const fp = mbWingPt(w, uMid, 0, dv);
+                pushRotBox(faces, fp[0], fp[2], 5.8, 1.1, yBase + 0.2, yBase + 1.0, a, '#D9B58B', '#E8DCC5', 'rm:' + rm.id);
+              });
+            } else {
+              const fp = mbWingPt(w, uMid, 0, vMid);
+              pushRotBox(faces, fp[0], fp[2], 5.0, 2.8, yBase + 0.2, yBase + 1.5, a, '#657B55', '#A8C99A', 'rm:' + rm.id);
+            }
+          }
+          const lp = mbWingPt(w, uMid, yBase + wh + 1.4, vMid);
+          labelAnchors.push({ text: rm.code, id: rm.id, x: lp[0], y: lp[1], z: lp[2], color: isSel ? '#D9B58B' : tc, isSel });
+          return;
+        }
+
+        const [x1, x2, z1, z2] = rm.rect;
+        pushQuad(faces, [[x1, yBase + 0.14, z2], [x2, yBase + 0.14, z2], [x2, yBase + 0.14, z1], [x1, yBase + 0.14, z1]], fc, [0, 1, 0], 'rm:' + rm.id, isSel ? '#C97957' : 'rgba(48,46,41,0.18)');
+        pushBox(faces, x1, x2, yBase, yBase + wh, z1, z1 + wt, pal.roomWall, wc, 'rm:' + rm.id);
+        pushBox(faces, x1, x2, yBase, yBase + wh, z2 - wt, z2, pal.roomWall, wc, 'rm:' + rm.id);
+        pushBox(faces, x1, x1 + wt, yBase, yBase + wh, z1, z2, pal.roomWall, wc, 'rm:' + rm.id);
+        pushBox(faces, x2 - wt, x2, yBase, yBase + wh, z1, z2, pal.roomWall, wc, 'rm:' + rm.id);
+
+        // Mini furniture preview
+        if (rm.type === 'lecture' || rm.type === 'comp_lab') {
+          for (let rz = z1 + 3; rz < z2 - 2.4; rz += 3.2) {
+            pushBox(faces, x1 + 2.2, x2 - 2.2, yBase + 0.2, yBase + 1.1, rz, rz + 1.2, rm.type === 'comp_lab' ? '#594F43' : '#A8C99A', rm.type === 'comp_lab' ? '#B9C5B8' : '#D8C7AB', 'rm:' + rm.id);
+          }
+        } else if (rm.type === 'library') {
+          for (let bx = x1 + 3; bx < x2 - 3; bx += 6.5) pushBox(faces, bx, bx + 1.1, yBase + 0.2, yBase + 2.8, z1 + 2.5, z2 - 2.5, '#594F43', '#C97957', 'rm:' + rm.id);
+        } else if (rm.type === 'auditorium') {
+          pushBox(faces, x1 + 2, x2 - 2, yBase + 0.2, yBase + 1.5, z1 + 2, z1 + 5, '#B16445', '#C97957', 'rm:' + rm.id);
+          for (let rz = z1 + 6.5; rz < z2 - 2; rz += 2.6) pushBox(faces, x1 + 3, x2 - 3, yBase + 0.2, yBase + 1.1, rz, rz + 1.1, '#D9B58B', '#E8DCC5', 'rm:' + rm.id);
+        } else {
+          pushBox(faces, (x1 + x2) / 2 - 4, (x1 + x2) / 2 + 4, yBase + 0.2, yBase + 1.6, (z1 + z2) / 2 - 2, (z1 + z2) / 2 + 2, '#657B55', '#A8C99A', 'rm:' + rm.id);
+        }
+
+        labelAnchors.push({ text: rm.code, id: rm.id, x: (x1 + x2) / 2, y: yBase + wh + 1.3, z: (z1 + z2) / 2, color: isSel ? '#D9B58B' : tc, isSel });
+      });
+    });
+
+    // Direct Indoor Route Polyline (Room A -> Room B OR Lobby -> Stairs -> Room B!)
+    let indoorPath = [], startPinPos = null, endPinPos = null;
+    if (endRoom) {
+      const sx = meta.stairsX;
+      const eX = (endRoom.rect[0] + endRoom.rect[1]) / 2, eZ = (endRoom.rect[2] + endRoom.rect[3]) / 2;
+      const eY = (typeof floorView === 'number') ? 1.6 : endRoom.floor * floorGap + 1.6;
+      if (meta.radialSixWing) {
+        const wAng = r => MB_WING_ANGLES[r.wing] + Math.atan2(-5.25, 20);
+        const rmCenter = (r, y) => mbWingPt(r.wing, 26 + mbSlotOf(r) * 9 + 4.5, y, 2.75);
+        const rmDoor = (r, y) => mbWingPt(r.wing, 26 + mbSlotOf(r) * 9 + 4.5, y, -5.25);
+        const entryAng = Math.PI * 0.5, stairsAng = -Math.PI * 0.5;
+        const eC = rmCenter(endRoom, eY), eD = rmDoor(endRoom, eY), eA = wAng(endRoom);
+        if (startRoom && startRoom.id !== endRoom.id) {
+          const sY = (typeof floorView === 'number') ? 1.6 : startRoom.floor * floorGap + 1.6;
+          const sC = rmCenter(startRoom, sY), sD = rmDoor(startRoom, sY), sA = wAng(startRoom);
+          if (typeof floorView === 'number') {
+            if (floorView === startRoom.floor && floorView === endRoom.floor) {
+              indoorPath = startRoom.wing === endRoom.wing
+                ? [sC, sD, eD, eC]
+                : [sC, sD, ...mbHubArc(sA, eA, eY), eD, eC];
+              startPinPos = sC; endPinPos = eC;
+            } else if (floorView === startRoom.floor) {
+              indoorPath = [sC, sD, ...mbHubArc(sA, stairsAng, sY)]; startPinPos = sC;
+            } else if (floorView === endRoom.floor) {
+              indoorPath = [...mbHubArc(stairsAng, eA, eY), eD, eC]; endPinPos = eC;
+            }
+          } else {
+            indoorPath = startRoom.floor === endRoom.floor
+              ? (startRoom.wing === endRoom.wing ? [sC, sD, eD, eC] : [sC, sD, ...mbHubArc(sA, eA, eY), eD, eC])
+              : [sC, sD, ...mbHubArc(sA, stairsAng, sY), ...mbHubArc(stairsAng, eA, eY), eD, eC];
+            startPinPos = sC; endPinPos = eC;
+          }
+        } else {
+          if (typeof floorView === 'number') {
+            if (floorView === endRoom.floor) {
+              const sA = floorView === 0 ? entryAng : stairsAng;
+              const sArc = mbHubArc(sA, eA, eY);
+              indoorPath = [...sArc, eD, eC];
+              startPinPos = sArc[0]; endPinPos = eC;
+            }
+          } else if (endRoom.floor === 0) {
+            const sArc = mbHubArc(entryAng, eA, eY);
+            indoorPath = [...sArc, eD, eC];
+            startPinPos = sArc[0]; endPinPos = eC;
+          } else {
+            const gArc = mbHubArc(entryAng, stairsAng, 1.6);
+            const tArc = mbHubArc(stairsAng, eA, eY);
+            indoorPath = [...gArc, ...tArc, eD, eC];
+            startPinPos = gArc[0]; endPinPos = eC;
+          }
+        }
+      } else if (meta.lShape) {
+        const jX = meta.stairsX, jZ = meta.stairsZ;
+        const toCorr = (r, y) => {
+          const rx = (r.rect[0] + r.rect[1]) / 2, rz = (r.rect[2] + r.rect[3]) / 2;
+          return r.wing === 'SA' ? [[rx, y, rz], [rx, y, jZ]] : [[rx, y, rz], [jX, y, rz]];
+        };
+        const legToJunc = (r, y) => r.wing === 'SA' ? [[(r.rect[0] + r.rect[1]) / 2, y, jZ], [jX, y, jZ]] : [[jX, y, (r.rect[2] + r.rect[3]) / 2], [jX, y, jZ]];
+        if (startRoom && startRoom.id !== endRoom.id) {
+          const sY = (typeof floorView === 'number') ? 1.6 : startRoom.floor * floorGap + 1.6;
+          const sPts = toCorr(startRoom, sY), ePts = toCorr(endRoom, eY);
+          if (typeof floorView === 'number') {
+            if (floorView === startRoom.floor && floorView === endRoom.floor) {
+              indoorPath = startRoom.wing === endRoom.wing
+                ? [sPts[0], sPts[1], ePts[1], ePts[0]]
+                : [sPts[0], sPts[1], [jX, sY, jZ], ePts[1], ePts[0]];
+              startPinPos = sPts[0]; endPinPos = ePts[0];
+            } else if (floorView === startRoom.floor) {
+              indoorPath = [sPts[0], ...legToJunc(startRoom, sY)]; startPinPos = sPts[0];
+            } else if (floorView === endRoom.floor) {
+              indoorPath = [[jX, eY, jZ], ePts[1], ePts[0]]; endPinPos = ePts[0];
+            }
+          } else {
+            indoorPath = (startRoom.floor === endRoom.floor && startRoom.wing === endRoom.wing)
+              ? [sPts[0], sPts[1], ePts[1], ePts[0]]
+              : [sPts[0], sPts[1], [jX, sY, jZ], [jX, eY, jZ], ePts[1], ePts[0]];
+            startPinPos = sPts[0]; endPinPos = ePts[0];
+          }
+        } else {
+          const ePts = toCorr(endRoom, eY);
+          const saEntry = [-42, 1.6, jZ];
+          if (typeof floorView === 'number') {
+            if (floorView === endRoom.floor) {
+              const startP = floorView === 0 ? [-42, eY, jZ] : [jX, eY, jZ];
+              indoorPath = floorView === 0 && endRoom.wing === 'SA'
+                ? [startP, ePts[1], ePts[0]]
+                : [startP, [jX, eY, jZ], ePts[1], ePts[0]];
+              startPinPos = startP; endPinPos = ePts[0];
+            }
+          } else if (endRoom.floor === 0) {
+            indoorPath = endRoom.wing === 'SA'
+              ? [[-42, eY, jZ], ePts[1], ePts[0]]
+              : [[-42, eY, jZ], [jX, eY, jZ], ePts[1], ePts[0]];
+            startPinPos = [-42, eY, jZ]; endPinPos = ePts[0];
+          } else {
+            indoorPath = [saEntry, [jX, 1.6, jZ], [jX, eY, jZ], ePts[1], ePts[0]];
+            startPinPos = saEntry; endPinPos = ePts[0];
+          }
+        }
+      } else if (meta.corrX) {
+        const entryX = meta.centerEntry ? hw : 0;
+        const entryZ = meta.centerEntry ? 0 : hd;
+        if (startRoom && startRoom.id !== endRoom.id) {
+          const sX = (startRoom.rect[0] + startRoom.rect[1]) / 2, sZ = (startRoom.rect[2] + startRoom.rect[3]) / 2;
+          const sY = (typeof floorView === 'number') ? 1.6 : startRoom.floor * floorGap + 1.6;
+          if (typeof floorView === 'number') {
+            if (floorView === startRoom.floor && floorView === endRoom.floor) { indoorPath = [[sX, sY, sZ], [0, sY, sZ], [0, eY, eZ], [eX, eY, eZ]]; startPinPos = [sX, sY, sZ]; endPinPos = [eX, eY, eZ]; }
+            else if (floorView === startRoom.floor) { indoorPath = [[sX, sY, sZ], [0, sY, sZ], [0, sY, 0]]; startPinPos = [sX, sY, sZ]; }
+            else if (floorView === endRoom.floor) { indoorPath = [[0, eY, 0], [0, eY, eZ], [eX, eY, eZ]]; endPinPos = [eX, eY, eZ]; }
+          } else {
+            indoorPath = startRoom.floor === endRoom.floor
+              ? [[sX, sY, sZ], [0, sY, sZ], [0, eY, eZ], [eX, eY, eZ]]
+              : [[sX, sY, sZ], [0, sY, sZ], [0, sY, 0], [0, eY, 0], [0, eY, eZ], [eX, eY, eZ]];
+            startPinPos = [sX, sY, sZ]; endPinPos = [eX, eY, eZ];
+          }
+        } else {
+          if (typeof floorView === 'number') {
+            if (floorView === endRoom.floor) {
+              if (floorView === 0) {
+                indoorPath = [[entryX, eY, entryZ], [0, eY, 0], [0, eY, eZ], [eX, eY, eZ]];
+                startPinPos = [entryX, eY, entryZ]; endPinPos = [eX, eY, eZ];
+              } else {
+                indoorPath = [[0, eY, 0], [0, eY, eZ], [eX, eY, eZ]];
+                startPinPos = [0, eY, 0]; endPinPos = [eX, eY, eZ];
+              }
+            }
+          } else if (endRoom.floor === 0) {
+            indoorPath = [[entryX, eY, entryZ], [0, eY, 0], [0, eY, eZ], [eX, eY, eZ]];
+            startPinPos = [entryX, eY, entryZ]; endPinPos = [eX, eY, eZ];
+          } else {
+            indoorPath = [[entryX, 1.6, entryZ], [0, 1.6, 0], [0, eY, 0], [0, eY, eZ], [eX, eY, eZ]];
+            startPinPos = [entryX, 1.6, entryZ]; endPinPos = [eX, eY, eZ];
+          }
+        }
+      } else if (startRoom && startRoom.id !== endRoom.id) {
+        const sX = (startRoom.rect[0] + startRoom.rect[1]) / 2, sZ = (startRoom.rect[2] + startRoom.rect[3]) / 2;
+        const sY = (typeof floorView === 'number') ? 1.6 : startRoom.floor * floorGap + 1.6;
+        if (typeof floorView === 'number') {
+          if (floorView === startRoom.floor && floorView === endRoom.floor) { indoorPath = [[sX, sY, sZ], [sX, sY, 0], [eX, eY, 0], [eX, eY, eZ]]; startPinPos = [sX, sY, sZ]; endPinPos = [eX, eY, eZ]; }
+          else if (floorView === startRoom.floor) { indoorPath = [[sX, sY, sZ], [sX, sY, 0], [sx, sY, 0]]; startPinPos = [sX, sY, sZ]; }
+          else if (floorView === endRoom.floor) { indoorPath = [[sx, eY, 0], [eX, eY, 0], [eX, eY, eZ]]; endPinPos = [eX, eY, eZ]; }
+        } else {
+          indoorPath = startRoom.floor === endRoom.floor
+            ? [[sX, sY, sZ], [sX, sY, 0], [eX, eY, 0], [eX, eY, eZ]]
+            : [[sX, sY, sZ], [sX, sY, 0], [sx, sY, 0], [sx, eY, 0], [eX, eY, 0], [eX, eY, eZ]];
+          startPinPos = [sX, sY, sZ]; endPinPos = [eX, eY, eZ];
+        }
+      } else {
+        if (typeof floorView === 'number') {
+          if (floorView === endRoom.floor) {
+            const ez = floorView === 0 ? hd : 0;
+            indoorPath = [[sx, eY, ez], [sx, eY, 0], [eX, eY, 0], [eX, eY, eZ]];
+            startPinPos = [sx, eY, ez]; endPinPos = [eX, eY, eZ];
+          }
+        } else if (endRoom.floor === 0) {
+          indoorPath = [[sx, eY, hd], [sx, eY, 0], [eX, eY, 0], [eX, eY, eZ]];
+          startPinPos = [sx, eY, hd]; endPinPos = [eX, eY, eZ];
+        } else {
+          indoorPath = [[sx, 1.6, hd], [sx, 1.6, 0], [sx, eY, 0], [eX, eY, 0], [eX, eY, eZ]];
+          startPinPos = [sx, 1.6, hd]; endPinPos = [eX, eY, eZ];
+        }
+      }
+    }
+    return { faces, labelAnchors, indoorPath, startPinPos, endPinPos };
+  }
+
+  // =========================================================================
+  // 6. CLASSROOM 3D INTERIOR CUTAWAY BUILDER
+  // =========================================================================
+  let autoCutaway = true;
+  function buildClassroomInterior(room, camYaw, pal) {
+    const faces = makeFaceList();
+    const W = 18, D = 14, H = 10, T = 0.7;
+    const floorCol = room.type === 'maker_lab' ? '#8C8273' : room.type === 'library' ? '#d4a373' : room.type === 'auditorium' ? '#594F43' : room.type === 'washroom_men' ? '#DDE4DB' : room.type === 'washroom_women' ? '#ECE0D9' : room.type === 'staffroom' ? '#E8DCC5' : '#e7e2d5';
+    pushBox(faces, -W - T, W + T, -1.2, 0, -D - T, D + T, '#594F43', floorCol);
+
+    const ex = Math.sin(camYaw), ez = Math.cos(camYaw);
+    const hideS = autoCutaway && ez > 0.18, hideN = autoCutaway && ez < -0.18;
+    const hideE = autoCutaway && ex > 0.18, hideW = autoCutaway && ex < -0.18;
+    const wCol = pal.roomWall, trim = ROOM_TYPES[room.type].color;
+
+    if (!hideN) pushBox(faces, -W, W, 0, H, -D - T, -D, wCol, trim);
+    if (!hideS) {
+      pushBox(faces, -W, -10.5, 0, H, D, D + T, wCol, trim);
+      pushBox(faces, -5.5, W, 0, H, D, D + T, wCol, trim);
+      pushBox(faces, -10.5, -5.5, 7.6, H, D, D + T, wCol, trim);
+      pushBox(faces, -10.5, -5.5, 0, 7.6, D - 0.15, D + 0.25, '#B16445', '#594F43', null, { alpha: 0.92 });
+    } else {
+      pushBox(faces, -W, -10.5, 0, 1.0, D, D + T, '#B6A58D', trim);
+      pushBox(faces, -5.5, W, 0, 1.0, D, D + T, '#B6A58D', trim);
+      pushQuad(faces, [[-10.5, 0.08, D], [-5.5, 0.08, D], [-5.5, 0.08, D + 1.4], [-10.5, 0.08, D + 1.4]], '#657B55', [0, 1, 0], null, null, true);
+    }
+    if (!hideW) {
+      pushBox(faces, -W - T, -W, 0, 3.0, -D, D, wCol, trim);
+      pushBox(faces, -W - T, -W, 7.8, H, -D, D, wCol, trim);
+      [-14, -5, 4, 13].forEach(wz => pushBox(faces, -W - T, -W, 3.0, 7.8, wz, wz + 1.2, wCol, trim));
+      pushQuad(faces, [[-W + 0.05, 3.1, -12.8], [-W + 0.05, 3.1, 13], [-W + 0.05, 7.7, 13], [-W + 0.05, 7.7, -12.8]], '#D8C7AB', [1, 0, 0], null, '#A8C99A', true, false, 0.35);
+    }
+    if (!hideE) pushBox(faces, W, W + T, 0, H, -D, D, wCol, trim);
+
+    if (room.type === 'lecture') {
+      pushBox(faces, -14, 14, 0, 0.85, -13.6, -8.5, '#D8C7AB', '#D8D0C1');
+      pushBox(faces, -10.5, 10.5, 3.0, 7.6, -D + 0.1, -D + 0.55, '#414B38', '#657B55');
+      pushBox(faces, -3.5, 3.5, 0.85, 3.2, -11.8, -9.4, '#B16445', '#C97957');
+      [-11.5, 0, 11.5].forEach(bx => [-4.2, 0.4, 5.0, 9.6].forEach(bz => {
+        pushBox(faces, bx - 4, bx + 4, 0, 2.2, bz - 1.1, bz + 0.4, '#594F43', '#A8C99A');
+        pushBox(faces, bx - 4, bx + 4, 2.2, 2.5, bz - 1.2, bz + 0.5, '#C97957', '#D9B58B');
+        pushBox(faces, bx - 4, bx + 4, 0, 1.35, bz + 0.7, bz + 1.9, '#594F43', '#788B62');
+      }));
+    } else if (room.type === 'comp_lab') {
+      pushBox(faces, -9, 9, 3.2, 8.2, -D + 0.1, -D + 0.5, '#FFFFFF', '#E8DCC5');
+      pushBox(faces, 13.5, 17, 0, 7.2, -13, -10.5, '#302E29', '#3A3731');
+      [-5.2, 1.2, 7.6].forEach(rz => {
+        pushBox(faces, -14, 14, 0, 2.4, rz - 1.2, rz + 1.2, '#594F43', '#E8DCC5');
+        [-11.5, -6.9, -2.3, 2.3, 6.9, 11.5].forEach(mx => {
+          pushBox(faces, mx - 1.5, mx + 1.5, 2.8, 4.6, rz - 0.5, rz - 0.25, '#302E29', '#3A3731');
+          pushQuad(faces, [[mx - 1.3, 3.0, rz - 0.2], [mx + 1.3, 3.0, rz - 0.2], [mx + 1.3, 4.4, rz - 0.2], [mx - 1.3, 4.4, rz - 0.2]], '#B9C5B8', [0, 0, 1], null, null, true, true);
+          pushBox(faces, mx - 0.9, mx + 0.9, 0, 1.5, rz + 1.5, rz + 2.8, '#788B62', '#B9C5B8');
+        });
+      });
+    } else if (room.type === 'library') {
+      pushBox(faces, -15, -7, 0, 2.8, 5, 10, '#594F43', '#C97957');
+      [-12, -5.5, 1].forEach(sx => [-9, 1].forEach(sz => {
+        pushBox(faces, sx - 0.9, sx + 0.9, 0, 6.8, sz - 3.6, sz + 3.6, '#594F43', '#B16445');
+        ['#C97957', '#788B62', '#657B55', '#D9B58B'].forEach((bc, bi) => {
+          const by = 1.1 + bi * 1.35;
+          pushQuad(faces, [[sx + 0.96, by, sz - 3.2], [sx + 0.96, by, sz + 3.2], [sx + 0.96, by + 0.85, sz + 3.2], [sx + 0.96, by + 0.85, sz - 3.2]], bc, [1, 0, 0], null, null, true);
+        });
+      }));
+      [8.5, 13.5].forEach(tx => [-6, 3].forEach(tz => pushBox(faces, tx - 2, tx + 2, 0, 2.3, tz - 3, tz + 3, '#B16445', '#E8DCC5')));
+    } else if (room.type === 'maker_lab') {
+      [-11, -3, 5, 13].forEach((mx, i) => pushBox(faces, mx - 2.6, mx + 2.6, 0, 5.2, -12.6, -8.2, i % 2 ? '#594F43' : '#0d9488', '#788B62'));
+      [-7.5, 7.5].forEach(bx => [-1, 6.5].forEach(bz => pushBox(faces, bx - 4.8, bx + 4.8, 0, 2.5, bz - 2.2, bz + 2.2, '#594F43', '#D9B58B')));
+    } else if (room.type === 'auditorium') {
+      pushBox(faces, -16, 16, 0, 1.8, -13.6, -6.5, '#7c2d12', '#c2410c');
+      pushBox(faces, -11, 11, 3.2, 8.4, -D + 0.1, -D + 0.55, '#3A3731', '#302E29');
+      pushQuad(faces, [[-9.5, 3.8, -D + 0.62], [9.5, 3.8, -D + 0.62], [9.5, 7.8, -D + 0.62], [-9.5, 7.8, -D + 0.62]], '#B9C5B8', [0, 0, 1], null, null, true, true, 0.78);
+      for (let r = 0; r < 5; r++) {
+        const rz = -2.2 + r * 3.1, ry = 0.4 + r * 0.68;
+        pushBox(faces, -16.5, 16.5, 0, ry, rz - 1.3, rz + 1.7, '#594F43', '#594F43');
+        pushBox(faces, -15.5, -2.5, ry, ry + 1.6, rz - 0.5, rz + 0.9, '#D9B58B', '#D9B58B');
+        pushBox(faces, 2.5, 15.5, ry, ry + 1.6, rz - 0.5, rz + 0.9, '#D9B58B', '#D9B58B');
+      }
+    } else if (room.type === 'staffroom') {
+      // Filing cabinets & noticeboard along north wall
+      pushBox(faces, -14, -8, 0, 6.2, -D + 0.2, -D + 2.4, '#594F43', '#7C6A52');
+      pushBox(faces, -4, 8, 3.2, 7.2, -D + 0.1, -D + 0.5, '#788B62', '#A8C99A');
+      pushBox(faces, 10, 15, 0, 6.2, -D + 0.2, -D + 2.4, '#594F43', '#7C6A52');
+      // 6 faculty desk workstations + chairs
+      [-10, 0, 10].forEach(dx => [-3.5, 4.8].forEach(dz => {
+        pushBox(faces, dx - 3.6, dx + 3.6, 0, 2.4, dz - 1.6, dz + 1.6, '#7C6A52', '#D9B58B');
+        pushBox(faces, dx - 1.2, dx + 1.2, 0, 1.5, dz + 2.0, dz + 3.4, '#414B38', '#657B55');
+        pushBox(faces, dx - 3.6, dx + 3.6, 2.4, 3.5, dz - 1.6, dz - 1.35, '#A8C99A', '#E5ECDD');
+      }));
+    } else if (room.type === 'washroom_men' || room.type === 'washroom_women') {
+      const stallCol = room.type === 'washroom_men' ? '#6E8570' : '#C4846B';
+      // 4 partitioned restroom stalls along north wall
+      [-13.5, -6.5, 0.5, 7.5].forEach(sx => {
+        pushBox(faces, sx, sx + 0.5, 0, 6.8, -D + 0.2, -4.5, stallCol, stallCol);
+        pushBox(faces, sx + 0.5, sx + 5.8, 0.8, 6.4, -4.8, -4.3, stallCol, '#FFFFFF');
+        // Ceramic fixture inside stall
+        pushBox(faces, sx + 2.2, sx + 4.2, 0, 1.6, -12.4, -10.2, '#D8D0C1', '#FFFFFF');
+      });
+      pushBox(faces, 13.5, 14.0, 0, 6.8, -D + 0.2, -4.5, stallCol, stallCol);
+      // Vanity sink counter + mirror along east wall
+      pushBox(faces, 12.2, W - 0.2, 0, 2.7, -1, 10.5, '#B6A58D', '#FFFFFF');
+      [-0.2 + 1.5, 4.2, 7.6].forEach(sz => {
+        pushBox(faces, 13.2, 16.0, 2.7, 3.1, sz - 1.1, sz + 1.1, '#D8D0C1', '#E5ECDD');
+      });
+      pushBox(faces, W - 0.6, W - 0.1, 3.6, 7.4, -0.5, 10.0, '#D2C9B8', '#E5ECDD');
+    } else {
+      pushBox(faces, -10.5, 10.5, 0, 2.4, -3.6, 3.6, '#594F43', '#C97957');
+      [-7.5, -2.5, 2.5, 7.5].forEach(cx => {
+        pushBox(faces, cx - 1.2, cx + 1.2, 0, 2.0, -6.2, -4.4, '#3A3731', '#594F43');
+        pushBox(faces, cx - 1.2, cx + 1.2, 0, 2.0, 4.4, 6.2, '#3A3731', '#594F43');
+      });
+    }
+    return faces;
+  }
+
+  // =========================================================================
+  // 7. CAMERA, RENDER LOOP & DIRECT PATH
+  // =========================================================================
+  const canvas = document.getElementById('sceneCanvas');
+  const ctx = canvas.getContext('2d');
+  let viewW = 800, viewH = 600, dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  let mode = 'campus', showLabels = true;
+  let routeFromVal = 'blk:auto_stand', routeToVal = 'rm:mb_a22';
+  let activePath = null, routePolyline = [], totalRouteLen = 0;
+  let selectedRoomId = 'mb_a22', selectedBlockId = null, hoveredHitId = null;
+  let walking = false, walkProgress = 0, animTime = 0, lastFrame = performance.now();
+
+  const cam = { yaw: 0.25, pitch: 0.68, dist: 315, tx: 6, ty: 4, tz: -6 };
+  const camTarget = { ...cam };
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    viewW = Math.max(200, Math.floor(rect.width));
+    viewH = Math.max(200, Math.floor(rect.height));
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(viewW * dpr); canvas.height = Math.floor(viewH * dpr);
+    canvas.style.width = viewW + 'px'; canvas.style.height = viewH + 'px';
+  }
+  window.addEventListener('resize', resizeCanvas);
+  new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
+
+  function getBasis() {
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    const ex = cam.tx + sy * cp * cam.dist, ey = cam.ty + sp * cam.dist, ez = cam.tz + cy * cp * cam.dist;
+    const fx = -sy * cp, fy = -sp, fz = -cy * cp, rx = cy, ry = 0, rz = -sy;
+    const ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
+    return { ex, ey, ez, fx, fy, fz, rx, ry, rz, ux, uy, uz, focal: Math.min(viewW, viewH) * 1.12 };
+  }
+  function projectPoint(x, y, z, b) {
+    const dx = x - b.ex, dy = y - b.ey, dz = z - b.ez, cz = dx * b.fx + dy * b.fy + dz * b.fz;
+    if (cz <= 2) return null;
+    const s = b.focal / cz;
+    return { x: viewW * 0.5 + (dx * b.rx + dy * b.ry + dz * b.rz) * s, y: viewH * 0.5 - (dx * b.ux + dy * b.uy + dz * b.uz) * s, z: cz, s };
+  }
+  function pointInPoly(px, py, pts) {
+    let inside = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+      if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-6) + xi)) inside = !inside;
+    }
+    return inside;
+  }
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+    ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+  function drawRoadLine(p1, p2, w, color, b) {
+    const dx = p2.x - p1.x, dz = p2.z - p1.z, len = Math.hypot(dx, dz) || 1;
+    const nx = (-dz / len) * (w / 2), nz = (dx / len) * (w / 2);
+    const pts = [projectPoint(p1.x + nx, 0.06, p1.z + nz, b), projectPoint(p2.x + nx, 0.06, p2.z + nz, b), projectPoint(p2.x - nx, 0.06, p2.z - nz, b), projectPoint(p1.x - nx, 0.06, p1.z - nz, b)];
+    if (pts.some(p => !p)) return;
+    ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+  }
+  function sampleRoute(t) {
+    if (!routePolyline.length) return null;
+    const td = Math.max(0, Math.min(1, t)) * totalRouteLen;
+    for (let i = 0; i < routePolyline.length - 1; i++) {
+      const a = routePolyline[i], b = routePolyline[i + 1];
+      if (td >= a.d && td <= b.d) { const f = (td - a.d) / ((b.d - a.d) || 1); return { x: a.x + (b.x - a.x) * f, z: a.z + (b.z - a.z) * f }; }
+    }
+    const last = routePolyline[routePolyline.length - 1]; return { x: last.x, z: last.z };
+  }
+
+  let activeHits = [], activeLabels = [];
+  function drawLabelPill(x, y, text, color, pal, isActive = false, hitId = null) {
+    ctx.font = '600 12px system-ui, -apple-system, sans-serif';
+    const tw = ctx.measureText(text).width + 18, th = 22, lx = x - tw / 2, ly = y - th / 2;
+    roundRect(lx, ly, tw, th, 11);
+    ctx.fillStyle = isActive ? color : pal.labelBg; ctx.fill();
+    ctx.strokeStyle = isActive ? '#ffffff' : pal.labelBorder; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = isActive ? '#ffffff' : color; ctx.beginPath(); ctx.arc(lx + 9, y, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = isActive ? '#ffffff' : pal.labelFg; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(text, lx + 16, y + 0.5);
+    if (hitId) activeLabels.push({ id: hitId, x: lx, y: ly, w: tw, h: th });
+  }
+
+  function render() {
+    const now = performance.now(), dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now; animTime += dt;
+    if (walking && routePolyline.length >= 2 && totalRouteLen > 1) {
+      walkProgress += (28 * dt) / totalRouteLen;
+      if (walkProgress >= 1) { walkProgress = 1; walking = false; updateWalkBtn(); }
+      document.getElementById('walkProgressBar').style.width = Math.round(walkProgress * 100) + '%';
+    }
+    const lerp = 1 - Math.pow(0.001, dt);
+    ['yaw', 'pitch', 'dist', 'tx', 'ty', 'tz'].forEach(k => cam[k] += (camTarget[k] - cam[k]) * lerp);
+
+    const deg = (cam.yaw * 180) / Math.PI;
+    document.getElementById('compassNeedle').style.transform = `rotate(${deg}deg)`;
+    const na = cam.yaw - Math.PI / 2, cn = document.getElementById('compassN');
+    cn.style.left = `${22 + Math.cos(na) * 21 - 4}px`; cn.style.top = `${22 + Math.sin(na) * 21 - 6}px`;
+
+    const pal = getPalette(), b = getBasis();
+    ctx.save(); ctx.scale(dpr, dpr);
+    const sky = ctx.createLinearGradient(0, 0, 0, viewH); sky.addColorStop(0, pal.skyTop); sky.addColorStop(1, pal.skyBot);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, viewW, viewH);
+    activeHits = []; activeLabels = [];
+    if (mode === 'campus') renderCampusFrame(b, pal);
+    else if (mode === 'floorplan') renderFloorplanFrame(b, pal);
+    else renderClassroomFrame(b, pal);
+    ctx.restore();
+    requestAnimationFrame(render);
+  }
+
+  function renderCampusFrame(b, pal) {
+    // Terrain Slab
+    const sx = 166, sz = 148;
+    [
+      { pts: [[-sx, -10, sz], [sx, -10, sz], [sx, 0, sz], [-sx, 0, sz]], c: pal.slabSide1, n: [0, 0, 1] },
+      { pts: [[sx, -10, sz], [sx, -10, -sz], [sx, 0, -sz], [sx, 0, sz]], c: pal.slabSide2, n: [1, 0, 0] },
+      { pts: [[sx, -10, -sz], [-sx, -10, -sz], [-sx, 0, -sz], [sx, 0, -sz]], c: pal.slabSide1, n: [0, 0, -1] },
+      { pts: [[-sx, -10, -sz], [-sx, -10, sz], [-sx, 0, sz], [-sx, 0, -sz]], c: pal.slabSide2, n: [-1, 0, 0] },
+    ].forEach(f => {
+      if ((b.ex - f.pts[0][0]) * f.n[0] + (b.ez - f.pts[0][2]) * f.n[2] <= 0) return;
+      const pr = f.pts.map(p => projectPoint(p[0], p[1], p[2], b)); if (pr.some(p => !p)) return;
+      ctx.beginPath(); ctx.moveTo(pr[0].x, pr[0].y); for (let i = 1; i < 4; i++) ctx.lineTo(pr[i].x, pr[i].y);
+      ctx.closePath(); ctx.fillStyle = f.c; ctx.fill();
+    });
+    const tp = [[-sx, 0, -sz], [sx, 0, -sz], [sx, 0, sz], [-sx, 0, sz]].map(p => projectPoint(p[0], p[1], p[2], b));
+    if (!tp.some(p => !p)) { ctx.beginPath(); ctx.moveTo(tp[0].x, tp[0].y); for (let i = 1; i < 4; i++) ctx.lineTo(tp[i].x, tp[i].y); ctx.closePath(); ctx.fillStyle = pal.grass; ctx.fill(); }
+
+    // Angled Duvvada Main Road & Railway Corridor at very South edge!
+    drawRoadLine({ x: -162, z: 146 }, { x: 162, z: 102 }, 11, pal.road, b);
+    drawRoadLine({ x: -162, z: 158 }, { x: 162, z: 114 }, 8, pal.dirt, b);
+    ctx.strokeStyle = '#B6A58D'; ctx.lineWidth = 1.6;
+    [156, 160].forEach(rz => {
+      const p1 = projectPoint(-160, 0.2, rz, b), p2 = projectPoint(160, 0.2, rz - 44, b);
+      if (p1 && p2) { ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }
+    });
+
+    // Real Google Maps Campus Road Grid (drawn directly from EDGES!)
+    EDGES.forEach(([a, c]) => {
+      const w = (a === 'n_av_w1' || a === 'n_av_mid' || a === 'n_oval_w_n' || a === 'n_gate' || a === 'n_sp_entry' || a === 'n_e_mid_n' || c === 'n_back_gate') ? 8 : 5.5;
+      drawRoadLine(NODES[a], NODES[c], w, pal.walkway, b);
+    });
+
+    // Ground Decals
+    CAMPUS_GROUND.forEach(gp => {
+      const pr = gp.pts.map(p => projectPoint(p[0], p[1], p[2], b)); if (pr.some(p => !p)) return;
+      ctx.beginPath(); ctx.moveTo(pr[0].x, pr[0].y); for (let i = 1; i < pr.length; i++) ctx.lineTo(pr[i].x, pr[i].y);
+      ctx.closePath(); ctx.fillStyle = gp.color; ctx.fill();
+      if (gp.stroke) { ctx.strokeStyle = gp.stroke; ctx.lineWidth = gp.lw; ctx.stroke(); }
+    });
+
+    // 3D Buildings + Trees
+    const hlId = hoveredHitId || (selectedBlockId ? 'blk:' + selectedBlockId : null);
+    activeHits = renderFaceList(CAMPUS_SOLIDS, b, pal, hlId ? hlId.replace('blk:', '') : null, q => {
+      CAMPUS_TREES.forEach(tr => {
+        const pb = projectPoint(tr.x, 0.1, tr.z, b), pm = projectPoint(tr.x, tr.h * 0.55, tr.z, b);
+        if (!pb || !pm) return;
+        const r = tr.r * pm.s;
+        q.push({ depth: pb.z, draw: () => {
+          ctx.strokeStyle = '#5c4033'; ctx.lineWidth = Math.max(1.2, r * 0.22);
+          ctx.beginPath(); ctx.moveTo(pb.x, pb.y); ctx.lineTo(pm.x, pm.y); ctx.stroke();
+          ctx.fillStyle = pal.treeLeaves[tr.t]; ctx.beginPath(); ctx.arc(pm.x, pm.y, r, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = shadeHex(pal.treeLeaves[tr.t], 1.15); ctx.beginPath(); ctx.arc(pm.x + r * 0.2, pm.y - r * 0.35, r * 0.52, 0, Math.PI * 2); ctx.fill();
+        }});
+      });
+    }).map(h => ({ id: 'blk:' + h.id, pts: h.pts }));
+
+    // Active Direct Route Ribbon
+    if (routePolyline.length >= 2) {
+      const pts2 = routePolyline.map(pt => projectPoint(pt.x, 1.5, pt.z, b)).filter(Boolean);
+      if (pts2.length >= 2) {
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(pts2[0].x, pts2[0].y); for (let i = 1; i < pts2.length; i++) ctx.lineTo(pts2[i].x, pts2[i].y);
+        ctx.strokeStyle = '#F7F3E9'; ctx.globalAlpha = 0.94; ctx.lineWidth = 8.5; ctx.stroke();
+        ctx.strokeStyle = '#C97957'; ctx.globalAlpha = 1; ctx.lineWidth = 5; ctx.stroke();
+        ctx.strokeStyle = pal.routeCore; ctx.lineWidth = 2.4; ctx.setLineDash([8, 12]);
+        ctx.lineDashOffset = -animTime * 28; ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        for (let d = (animTime * 24) % 34; d < totalRouteLen; d += 34) {
+          const sp = sampleRoute(d / totalRouteLen), pp = sp && projectPoint(sp.x, 1.9, sp.z, b);
+          if (!pp) continue;
+          ctx.fillStyle = '#fff'; ctx.strokeStyle = pal.routeGlow; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(pp.x, pp.y, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
+    }
+
+    // Walker dot
+    if (routePolyline.length >= 2 && (walking || walkProgress > 0)) {
+      const wp = sampleRoute(walkProgress), pg = wp && projectPoint(wp.x, 1.6, wp.z, b), ph = wp && projectPoint(wp.x, 6, wp.z, b);
+      if (pg && ph) {
+        ctx.strokeStyle = '#302E29'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(pg.x, pg.y); ctx.lineTo(ph.x, ph.y); ctx.stroke();
+        ctx.fillStyle = '#D9B58B'; ctx.beginPath(); ctx.arc(ph.x, ph.y, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+
+    // Start (A) & Dest (B) Pins
+    const epA = resolveEndpoint(routeFromVal), epB = resolveEndpoint(routeToVal);
+    [[epA, 'A', '#657B55'], [epB, 'B', '#C97957']].forEach(([ep, ltr, col]) => {
+      if (!ep) return;
+      const n = NODES[ep.node], bob = Math.sin(animTime * 3.8 + (ltr === 'A' ? 0 : 1.5)) * 1.4;
+      const pb = projectPoint(n.x, 0.8, n.z, b), pt = projectPoint(n.x, 15 + bob, n.z, b);
+      if (!pb || !pt) return;
+      ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(pb.x, pb.y); ctx.lineTo(pt.x, pt.y); ctx.stroke();
+      ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(pt.x, pt.y, 11.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ltr, pt.x, pt.y + 0.5);
+    });
+
+    // Labels
+    if (showLabels) {
+      const placed = [];
+      BLOCKS.forEach(bl => {
+        const pr = projectPoint(bl.pin[0], bl.pin[1] + 2, bl.pin[2], b);
+        if (!pr || pr.x < 30 || pr.x > viewW - 30 || pr.y < 30 || pr.y > viewH - 30) return;
+        const isDest = epB && epB.block.id === bl.id;
+        const destTag = (isDest && epB.kind === 'room') ? ` → ${epB.room.code} (${FLOOR_SHORT[epB.room.floor]})` : '';
+        const text = (bl.hasFloorplan ? '▣ ' : '') + bl.short + destTag;
+        const tw = ctx.measureText(text).width + 20, lx = pr.x - tw / 2, ly = pr.y - 11;
+        if (!isDest && bl.id !== 'new_block' && placed.some(r => !(lx + tw + 4 < r.x || lx > r.x + r.w + 4 || ly + 25 < r.y || ly > r.y + r.h + 4))) return;
+        placed.push({ x: lx, y: ly, w: tw, h: 22 });
+        const col = isDest ? '#C97957' : bl.id === 'new_block' ? '#C97957' : bl.hasFloorplan ? '#C97957' : bl.cat === 'sports' ? '#657B55' : '#D9B58B';
+        drawLabelPill(pr.x, pr.y, text, col, pal, hoveredHitId === 'blk:' + bl.id || selectedBlockId === bl.id, 'blk:' + bl.id);
+      });
+    }
+  }
+
+  function renderFloorplanFrame(b, pal) {
+    const scene = buildFloorplanScene(fpBlockId, fpFloorView, selectedRoomId, pal);
+    activeHits = renderFaceList(scene.faces, b, pal, hoveredHitId && hoveredHitId.startsWith('rm:') ? hoveredHitId : ('rm:' + selectedRoomId));
+    if (scene.indoorPath.length >= 2) {
+      const pts2 = scene.indoorPath.map(p => projectPoint(p[0], p[1], p[2], b)).filter(Boolean);
+      if (pts2.length >= 2) {
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(pts2[0].x, pts2[0].y); for (let i = 1; i < pts2.length; i++) ctx.lineTo(pts2[i].x, pts2[i].y);
+        ctx.strokeStyle = '#F7F3E9'; ctx.globalAlpha = 0.94; ctx.lineWidth = 8; ctx.stroke();
+        ctx.strokeStyle = '#C97957'; ctx.globalAlpha = 1; ctx.lineWidth = 4.5; ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.2; ctx.setLineDash([7, 10]); ctx.lineDashOffset = -animTime * 24; ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+    [[scene.startPinPos, 'A', '#657B55'], [scene.endPinPos, 'B', '#C97957']].forEach(([pos, ltr, col]) => {
+      if (!pos) return;
+      const pb = projectPoint(pos[0], pos[1], pos[2], b), pt = projectPoint(pos[0], pos[1] + 7.5 + Math.sin(animTime * 4) * 0.9, pos[2], b);
+      if (!pb || !pt) return;
+      ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(pb.x, pb.y); ctx.lineTo(pt.x, pt.y); ctx.stroke();
+      ctx.fillStyle = col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(pt.x, pt.y, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(ltr, pt.x, pt.y + 0.5);
+    });
+    if (showLabels) scene.labelAnchors.forEach(la => {
+      const pr = projectPoint(la.x, la.y, la.z, b); if (!pr) return;
+      if (la.fixed) { ctx.font = 'bold 12px system-ui, sans-serif'; ctx.fillStyle = pal.labelFg; ctx.textAlign = la.align || 'right'; ctx.fillText(la.text, pr.x, pr.y); }
+      else drawLabelPill(pr.x, pr.y, la.text, la.color, pal, la.isSel || hoveredHitId === 'rm:' + la.id, 'rm:' + la.id);
+    });
+  }
+
+  function renderClassroomFrame(b, pal) {
+    const rm = ROOMS.find(r => r.id === selectedRoomId) || ROOMS[0];
+    renderFaceList(buildClassroomInterior(rm, cam.yaw, pal), b, pal, null);
+    const epB = resolveEndpoint(routeToVal);
+    if (epB && epB.kind === 'room' && epB.room.id === rm.id) {
+      const pts = [[-8, 0.25, 14.5], [-8, 0.25, 8.2], [0, 0.25, 2.5], [0, 0.25, -4.5]].map(p => projectPoint(p[0], p[1], p[2], b)).filter(Boolean);
+      if (pts.length >= 2) {
+        ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        ctx.strokeStyle = '#657B55'; ctx.globalAlpha = 0.28; ctx.lineWidth = 10; ctx.stroke();
+        ctx.globalAlpha = 0.95; ctx.lineWidth = 4; ctx.setLineDash([7, 9]); ctx.lineDashOffset = -animTime * 22; ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      }
+    }
+    if (showLabels) {
+      [{ t: rm.type === 'auditorium' ? 'Stage & Screen' : rm.type === 'washroom_men' ? "Men's Stalls & Sinks" : rm.type === 'washroom_women' ? "Women's Stalls & Sinks" : rm.type === 'staffroom' ? 'Faculty Desks & Noticeboard' : rm.type === 'library' ? 'Bookshelves & Reading Zone' : 'Front / Board', x: 0, y: 8.6, z: -12.5, c: '#788B62' }, { t: `Door · ${rm.code}`, x: -8, y: 5.2, z: 13.8, c: '#657B55' }]
+        .forEach(p => { const pr = projectPoint(p.x, p.y, p.z, b); if (pr) drawLabelPill(pr.x, pr.y, p.t, p.c, pal); });
+    }
+  }
+
+  // =========================================================================
+  // 8. MODE, TOUR & SEARCH LOGIC
+  // =========================================================================
+  let tourTimers = [];
+  function cancelTour() { tourTimers.forEach(clearTimeout); tourTimers = []; document.getElementById('btnPlayFullTour').textContent = '▶ Full Path'; }
+
+  function setMode(next, opts = {}) {
+    mode = next;
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      const a = btn.dataset.mode === mode;
+      btn.className = a ? 'mode-btn px-2.5 py-1.5 rounded-md text-xs font-semibold cursor-pointer transition bg-[var(--primary)] text-[var(--primary-foreground)]'
+                        : 'mode-btn px-2.5 py-1.5 rounded-md text-xs font-medium cursor-pointer transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+    });
+    document.getElementById('ctrlCampus').classList.toggle('hidden', mode !== 'campus');
+    document.getElementById('ctrlFloorplan').classList.toggle('hidden', mode !== 'floorplan');
+    document.getElementById('ctrlClassroom').classList.toggle('hidden', mode !== 'classroom');
+    if (mode === 'campus') {
+      if (!opts.keepCam) Object.assign(camTarget, { yaw: 0.25, pitch: 0.68, dist: 315, tx: 6, ty: 4, tz: -6 });
+    } else if (mode === 'floorplan') {
+      syncFloorplanControls();
+      const meta = BLOCK_META[fpBlockId];
+      Object.assign(camTarget, { yaw: fpBlockId === 'main_block' ? 0.12 : 0.55, pitch: 0.62, dist: fpFloorView === 'exploded' ? (fpBlockId === 'main_block' ? 235 : 155) : (fpBlockId === 'main_block' ? 185 : 102), tx: 0, ty: fpFloorView === 'exploded' ? (meta.floors - 1) * 9 : 2, tz: 0 });
+    } else {
+      const rm = ROOMS.find(r => r.id === selectedRoomId) || ROOMS[0];
+      document.getElementById('crHeaderBadge').textContent = `${rm.code} · ${rm.name}`;
+      Object.assign(camTarget, { yaw: 0.62, pitch: 0.52, dist: 56, tx: 0, ty: 3.5, tz: 0 });
+      showRoomInspector(rm);
+    }
+    syncJourneyBar();
+  }
+
+  function syncFloorplanControls() {
+    document.querySelectorAll('.fp-block-btn').forEach(btn => {
+      const a = btn.dataset.fpblock === fpBlockId;
+      btn.className = a ? 'fp-block-btn px-2 py-1 rounded text-xs font-semibold cursor-pointer bg-[var(--primary)] text-[var(--primary-foreground)]'
+                        : 'fp-block-btn px-2 py-1 rounded text-xs font-medium cursor-pointer text-[var(--muted-foreground)] hover:text-[var(--foreground)]';
+    });
+    const meta = BLOCK_META[fpBlockId];
+    const btns = [['exploded', 'Exploded'], ['stacked', 'Stacked'], ...Array.from({ length: meta.floors }, (_, i) => [i, FLOOR_SHORT[i]])];
+    const box = document.getElementById('fpFloorButtons');
+    box.innerHTML = btns.map(([val, lbl]) => `<button data-fl="${val}" class="fp-fl-btn px-2 py-1 rounded text-xs cursor-pointer ${String(fpFloorView) === String(val) ? 'bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">${lbl}</button>`).join('');
+    box.querySelectorAll('.fp-fl-btn').forEach(btn => btn.addEventListener('click', () => {
+      const v = btn.dataset.fl; fpFloorView = (v === 'exploded' || v === 'stacked') ? v : Number(v);
+      syncFloorplanControls();
+      Object.assign(camTarget, { ty: fpFloorView === 'exploded' ? (meta.floors - 1) * 9 : 2, dist: fpFloorView === 'exploded' ? 150 : 102 });
+    }));
+  }
+
+  function syncJourneyBar() {
+    const bar = document.getElementById('journeyBar'), epA = resolveEndpoint(routeFromVal), epB = resolveEndpoint(routeToVal);
+    if (!epA || !epB) { bar.classList.add('hidden'); return; }
+    bar.classList.remove('hidden');
+    document.getElementById('jbFrom').textContent = epA.kind === 'room' ? epA.room.code : epA.block.short;
+    document.getElementById('jbTo').textContent = epB.kind === 'room' ? `${epB.room.code} (${epB.block.short} · ${FLOOR_SHORT[epB.room.floor]})` : epB.block.short;
+    document.getElementById('jbMeta').textContent = document.getElementById('metricDist').textContent + ' · ' + document.getElementById('metricTime').textContent;
+    const hasFloor = epB.block.hasFloorplan || (epA.kind === 'room' && epA.block.hasFloorplan);
+    const hasRoom = epB.kind === 'room';
+    document.querySelectorAll('.jb-stage').forEach(btn => {
+      const st = btn.dataset.stage, dis = (st === 'floorplan' && !hasFloor) || (st === 'classroom' && !hasRoom);
+      btn.className = (st === mode ? 'jb-stage px-2 py-0.5 rounded text-xs font-semibold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer'
+                                   : 'jb-stage px-2 py-0.5 rounded text-xs font-medium border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer') + (dis ? ' opacity-40 pointer-events-none' : '');
+    });
+  }
+
+  function computeRoute() {
+    const epA = resolveEndpoint(routeFromVal), epB = resolveEndpoint(routeToVal);
+    if (!epA || !epB) {
+      activePath = null; routePolyline = []; totalRouteLen = 0;
+      document.getElementById('metricDist').textContent = '—'; document.getElementById('metricTime').textContent = '—';
+      document.getElementById('metricFloor').textContent = '—'; document.getElementById('directionsList').innerHTML = '';
+      cancelTour(); syncJourneyBar(); syncSearchInputs(); return;
+    }
+    activePath = shortestPath(epA.node, epB.node);
+    routePolyline = []; totalRouteLen = 0;
+    if (activePath) activePath.nodes.forEach((nk, i) => {
+      const n = NODES[nk]; if (i > 0) totalRouteLen += Math.hypot(n.x - routePolyline[i - 1].x, n.z - routePolyline[i - 1].z);
+      routePolyline.push({ x: n.x, z: n.z, d: totalRouteLen });
+    });
+    let indoorM = (epA.kind === 'room' ? 16 + epA.room.floor * 14 : 0) + (epB.kind === 'room' ? 16 + epB.room.floor * 14 : 0);
+    const totalM = Math.round((activePath ? activePath.dist : 0) + indoorM);
+    document.getElementById('metricDist').textContent = `${totalM} m`;
+    document.getElementById('metricTime').textContent = totalM === 0 ? '0 min' : `${Math.max(1, Math.round(totalM / 75))} min`;
+    document.getElementById('metricFloor').textContent = epB.kind === 'room' ? FLOOR_SHORT[epB.room.floor] : 'Ext';
+    if (epB.kind === 'room') { selectedRoomId = epB.room.id; fpBlockId = epB.room.block; }
+
+    const steps = [{ icon: 'A', cls: 'bg-[var(--success)]', text: `Start at ${epA.label}` }];
+    if (epA.kind === 'room' && epA.room.floor > 0) steps.push({ icon: '↓', cls: 'bg-[var(--secondary)]', text: `Down stairs from ${FLOOR_NAMES[epA.room.floor]} to lobby` });
+    if (activePath && activePath.nodes.length >= 2) {
+      for (let i = 0; i < activePath.nodes.length - 1; i++) {
+        const a = NODES[activePath.nodes[i]], c = NODES[activePath.nodes[i + 1]];
+        steps.push({ icon: '↑', cls: 'bg-[var(--secondary)]', text: `Walk toward ${i === activePath.nodes.length - 2 ? epB.block.name : c.label} (${Math.round(Math.hypot(c.x - a.x, c.z - a.z))} m)` });
+      }
+    }
+    if (epB.kind === 'room') {
+      steps.push({ icon: '▣', cls: 'bg-[var(--primary)]', text: `Enter ${epB.block.short}${epB.room.wing ? ' · Wing ' + epB.room.wing : ''}` });
+      if (epB.room.floor > 0) steps.push({ icon: '↗', cls: 'bg-[var(--primary)]', text: `Take stairs/lift to ${FLOOR_NAMES[epB.room.floor]}` });
+      steps.push({ icon: 'B', cls: 'bg-[var(--error)]', text: `Room ${epB.room.code} — ${epB.room.name}` });
+    } else steps.push({ icon: 'B', cls: 'bg-[var(--error)]', text: `Arrive at ${epB.label}` });
+    document.getElementById('directionsList').innerHTML = steps.map(s => `<li class="flex items-start gap-2 p-2 rounded-md border border-[var(--border)] bg-[var(--background)]"><span class="w-5 h-5 rounded-full ${s.cls} ${s.cls.includes('secondary') ? 'text-[var(--secondary-foreground)]' : 'text-[var(--primary-foreground)]'} text-xs font-bold flex items-center justify-center shrink-0">${s.icon}</span><span>${s.text}</span></li>`).join('');
+    walking = false; walkProgress = 0; updateWalkBtn(); document.getElementById('walkProgressBar').style.width = '0%';
+    syncJourneyBar(); syncSearchInputs();
+  }
+
+  function showDirectPath(autoTour = false) {
+    cancelTour();
+    const epA = resolveEndpoint(routeFromVal), epB = resolveEndpoint(routeToVal);
+    if (!epA || !epB) return;
+    computeRoute(); switchSideTab('route');
+    if (epA.kind === 'room' && epB.kind === 'room' && epA.room.block === epB.room.block) {
+      fpBlockId = epB.room.block; fpFloorView = epA.room.floor === epB.room.floor ? epB.room.floor : 'exploded'; selectedRoomId = epB.room.id;
+      setMode('floorplan');
+      if (autoTour) tourTimers.push(setTimeout(() => setMode('classroom'), 3200));
+      return;
+    }
+    setMode('campus', { keepCam: true });
+    if (routePolyline.length >= 2) {
+      let mnX = Infinity, mxX = -Infinity, mnZ = Infinity, mxZ = -Infinity;
+      routePolyline.forEach(q => { mnX = Math.min(mnX, q.x); mxX = Math.max(mxX, q.x); mnZ = Math.min(mnZ, q.z); mxZ = Math.max(mxZ, q.z); });
+      Object.assign(camTarget, { tx: (mnX + mxX) / 2, tz: (mnZ + mxZ) / 2, ty: 4, dist: Math.max(145, Math.min(395, Math.max(mxX - mnX, mxZ - mnZ, 80) * 1.9)), pitch: 0.68 });
+    }
+    walking = true; walkProgress = 0; updateWalkBtn();
+    if (autoTour && (epB.kind === 'room' || epB.block.hasFloorplan)) {
+      document.getElementById('btnPlayFullTour').textContent = '⏹ Stop Tour';
+      tourTimers.push(setTimeout(() => { fpBlockId = epB.block.id; fpFloorView = 'exploded'; if (epB.kind === 'room') selectedRoomId = epB.room.id; setMode('floorplan'); }, 3600));
+      if (epB.kind === 'room') tourTimers.push(setTimeout(() => { selectedRoomId = epB.room.id; setMode('classroom'); cancelTour(); }, 7200));
+      else tourTimers.push(setTimeout(cancelTour, 6500));
+    }
+  }
+
+  function updateWalkBtn() { document.getElementById('playIcon').textContent = walking ? '⏸' : '▶'; document.getElementById('playText').textContent = walking ? 'Pause' : (walkProgress >= 1 ? 'Replay' : 'Simulate Walk'); }
+
+  function allSearchEntries() {
+    return [
+      ...ROOMS.map(r => { const bl = BLOCKS.find(x => x.id === r.block); return { val: 'rm:' + r.id, title: `${r.code} — ${r.name}`, sub: `${bl.short} · ${FLOOR_SHORT[r.floor]} · ${r.dept}`, badge: 'Class', search: `${r.code} ${r.name} ${r.dept} ${r.wing} ${bl.short}`.toLowerCase() }; }),
+      ...BLOCKS.map(b => ({ val: 'blk:' + b.id, title: b.name, sub: `${b.short} · ${b.cat}`, badge: b.hasFloorplan ? 'Block ▣' : 'Place', search: `${b.name} ${b.short} ${b.cat} ${b.desc}`.toLowerCase() })),
+    ];
+  }
+  function matchEndpointQuery(q) {
+    const clean = q.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    const entries = allSearchEntries();
+    const secResults = [];
+    if (typeof window.matchCampusSection === 'function') {
+      const secHits = window.matchCampusSection(q).slice(0, 5);
+      for (const sec of secHits) {
+        const targetCode = String(sec.map3d_target || sec.room_code || '').toLowerCase();
+        const room = ROOMS.find(r => r.code.toLowerCase() === targetCode);
+        const val = room ? 'rm:' + room.id : (sec.map2d_place_id === 'new_block' ? 'blk:new_block' : sec.map2d_place_id === 'dharithri' ? 'blk:dharithri' : 'blk:main_block');
+        secResults.push({
+          val,
+          title: `${sec.section_label} → Room ${sec.room_code}`,
+          sub: `${sec.building_name} · ${sec.floor_label}${sec.year_label ? ' · ' + sec.year_label : ''}`,
+          badge: 'Section',
+          search: '',
+        });
+      }
+    }
+    const tokens = clean.split(' ');
+    const regular = entries.map(e => {
+      const hay = e.search.replace(/[^a-z0-9 ]/g, ' ');
+      let sc = hay.includes(clean) ? 10 : 0;
+      if (e.title.toLowerCase().replace(/[^a-z0-9]/g, '').includes(clean.replace(/\s+/g, ''))) sc += 14;
+      for (const t of tokens) sc += hay.includes(t) ? 3 : -2;
+      return { e, sc };
+    }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).map(x => x.e);
+
+    const merged = [...secResults, ...regular];
+    if (merged.length < 4 && typeof window.fuzzyFindCampusLocations === 'function') {
+      const seenVals = new Set(merged.map(m => m.val));
+      const fHits = window.fuzzyFindCampusLocations(q, { limit: 6 });
+      for (const h of fHits) {
+        const val = h.kind === 'room' ? ('rm:' + h.id) : ('blk:' + h.block);
+        if (seenVals.has(val)) continue;
+        seenVals.add(val);
+        merged.push({
+          val,
+          title: h.kind === 'room' ? `${h.code} — ${h.name}` : h.name,
+          sub: `${h.building_short} · ${h.floor_label}`,
+          badge: h.exact ? (h.kind === 'room' ? 'Room' : 'Place') : 'Nearest',
+          search: '',
+        });
+      }
+    }
+    return merged;
+  }
+  function syncSearchInputs() {
+    const a = resolveEndpoint(routeFromVal), b = resolveEndpoint(routeToVal);
+    document.getElementById('fromSearch').value = a ? (a.kind === 'room' ? `${a.room.code} — ${a.room.name}` : a.block.name) : '';
+    document.getElementById('toSearch').value = b ? (b.kind === 'room' ? `${b.room.code} — ${b.room.name}` : b.block.name) : '';
+  }
+  function wireSearchInput(id, dropId, isFrom) {
+    const inp = document.getElementById(id), drop = document.getElementById(dropId);
+    const open = () => {
+      const q = inp.value.trim(), hits = q ? matchEndpointQuery(q).slice(0, 8) : allSearchEntries().slice(0, 8);
+      drop.innerHTML = hits.length ? hits.map(h => `<button data-p="${h.val}" class="w-full text-left px-2.5 py-2 hover:bg-[var(--secondary)] cursor-pointer flex items-center justify-between gap-2 text-xs"><div class="min-w-0"><div class="font-medium truncate">${h.title}</div><div class="text-[var(--muted-foreground)] truncate">${h.sub}</div></div><span class="text-[var(--muted-foreground)] shrink-0">${h.badge}</span></button>`).join('')
+        : `<div class="p-2.5 text-xs text-[var(--muted-foreground)] text-center">No match</div>`;
+      drop.querySelectorAll('[data-p]').forEach(btn => btn.addEventListener('click', () => {
+        if (isFrom) routeFromVal = btn.dataset.p; else routeToVal = btn.dataset.p;
+        drop.classList.add('hidden'); showDirectPath(false);
+      }));
+      drop.classList.remove('hidden');
+    };
+    inp.addEventListener('focus', () => { inp.select(); open(); }); inp.addEventListener('input', open);
+    inp.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return; e.preventDefault();
+      const raw = inp.value.trim(), pm = raw.match(/^(?:from\s+)?(.+?)\s+(?:to|->|→|-)\s+(.+)$/i);
+      if (pm) { const ah = matchEndpointQuery(pm[1]), bh = matchEndpointQuery(pm[2]); if (ah.length && bh.length) { routeFromVal = ah[0].val; routeToVal = bh[0].val; drop.classList.add('hidden'); inp.blur(); showDirectPath(false); return; } }
+      const hs = matchEndpointQuery(raw); if (hs.length) { if (isFrom) routeFromVal = hs[0].val; else routeToVal = hs[0].val; drop.classList.add('hidden'); inp.blur(); showDirectPath(false); }
+    });
+    document.addEventListener('click', e => { if (!inp.contains(e.target) && !drop.contains(e.target)) drop.classList.add('hidden'); });
+  }
+  wireSearchInput('fromSearch', 'fromDropdown', true);
+  wireSearchInput('toSearch', 'toDropdown', false);
+
+  // Inspectors & Directory
+  function makeActBtn(text, cls, fn) { const b = document.createElement('button'); b.className = `px-2.5 py-1.5 rounded-md text-xs font-medium hover:opacity-90 cursor-pointer ${cls}`; b.textContent = text; b.addEventListener('click', fn); return b; }
+  function showBlockInspector(bl) {
+    selectedBlockId = bl.id;
+    document.getElementById('inspBadge').textContent = bl.cat.toUpperCase();
+    document.getElementById('inspVerified').classList.toggle('hidden', !bl.verified);
+    document.getElementById('inspTitle').textContent = bl.name;
+    document.getElementById('inspMeta').textContent = bl.hasFloorplan ? `${BLOCK_META[bl.id].floors} floors · 3D Cutaway available` : 'Google Maps Campus Landmark';
+    document.getElementById('inspDesc').textContent = bl.desc;
+    const act = document.getElementById('inspActions'); act.innerHTML = '';
+    if (bl.hasFloorplan) act.appendChild(makeActBtn('Open 3D Floor Cutaway', 'bg-[var(--primary)] text-[var(--primary-foreground)]', () => { fpBlockId = bl.id; fpFloorView = 'exploded'; const r = ROOMS.find(x => x.block === bl.id); if (r) selectedRoomId = r.id; setMode('floorplan'); }));
+    act.appendChild(makeActBtn('Set Start (A)', 'bg-[var(--success)] text-[var(--primary-foreground)]', () => { routeFromVal = 'blk:' + bl.id; showDirectPath(false); }));
+    act.appendChild(makeActBtn('Set Dest (B)', 'bg-[var(--error)] text-[var(--primary-foreground)]', () => { routeToVal = 'blk:' + bl.id; showDirectPath(false); }));
+    document.getElementById('inspectorCard').classList.remove('hidden');
+  }
+  function showRoomInspector(rm) {
+    const bl = BLOCKS.find(b => b.id === rm.block);
+    document.getElementById('inspBadge').textContent = `${rm.code} · ${ROOM_TYPES[rm.type].label}`;
+    document.getElementById('inspVerified').classList.toggle('hidden', !rm.verified);
+    document.getElementById('inspTitle').textContent = rm.name;
+    document.getElementById('inspMeta').textContent = `${bl.short} · ${FLOOR_NAMES[rm.floor]} · ${rm.dept}`;
+    document.getElementById('inspDesc').textContent = rm.desc;
+    const act = document.getElementById('inspActions'); act.innerHTML = '';
+    if (mode !== 'classroom') act.appendChild(makeActBtn('Enter 3D Class View', 'bg-[var(--primary)] text-[var(--primary-foreground)]', () => setMode('classroom')));
+    if (mode !== 'floorplan') act.appendChild(makeActBtn('Floor Cutaway', 'bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]', () => { fpBlockId = rm.block; fpFloorView = rm.floor; setMode('floorplan'); }));
+    act.appendChild(makeActBtn('Route Here (B)', 'bg-[var(--error)] text-[var(--primary-foreground)]', () => { routeToVal = 'rm:' + rm.id; showDirectPath(false); }));
+    document.getElementById('inspectorCard').classList.remove('hidden');
+  }
+  function selectRoom(rm, jump = false) {
+    selectedRoomId = rm.id; fpBlockId = rm.block;
+    if (mode === 'floorplan' && typeof fpFloorView === 'number') fpFloorView = rm.floor;
+    document.getElementById('crHeaderBadge').textContent = `${rm.code} · ${rm.name}`;
+    showRoomInspector(rm); renderRoomDirectory();
+    if (jump) setMode('classroom'); else if (mode === 'floorplan') syncFloorplanControls();
+  }
+
+  let filterBlock = 'all', filterFloor = 'all';
+  function renderRoomDirectory() {
+    document.getElementById('blockFilterChips').innerHTML = [['all', 'All'], ['main_block', 'Main (A–F)'], ['new_block', 'Sagara Block'], ['dharithri', 'Dharithri']].map(([k, l]) => `<button data-bf="${k}" class="px-2 py-1 rounded-full text-xs border cursor-pointer ${filterBlock === k ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold' : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]'}">${l}</button>`).join('');
+    document.querySelectorAll('[data-bf]').forEach(b => b.addEventListener('click', () => { filterBlock = b.dataset.bf; renderRoomDirectory(); }));
+    document.getElementById('floorFilterChips').innerHTML = [['all', 'All'], ['0', 'G'], ['1', '1F'], ['2', '2F'], ['3', '3F'], ['4', '4F'], ['5', '5F']].map(([k, l]) => `<button data-ff="${k}" class="px-2 py-1 rounded-full text-xs border cursor-pointer ${String(filterFloor) === k ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)] font-semibold' : 'bg-[var(--background)] text-[var(--muted-foreground)] border-[var(--border)]'}">${l}</button>`).join('');
+    document.querySelectorAll('[data-ff]').forEach(b => b.addEventListener('click', () => { filterFloor = b.dataset.ff; renderRoomDirectory(); }));
+    document.getElementById('verifiedRoomChips').innerHTML = ROOMS.filter(r => r.verified).map(r => `<button data-vr="${r.id}" class="px-2 py-1 rounded-md text-xs border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer font-medium">${r.code}</button>`).join('');
+    document.querySelectorAll('[data-vr]').forEach(b => b.addEventListener('click', () => { const rm = ROOMS.find(r => r.id === b.dataset.vr); if (rm) selectRoom(rm, true); }));
+    const list = ROOMS.filter(r => (filterBlock === 'all' || r.block === filterBlock) && (filterFloor === 'all' || String(r.floor) === String(filterFloor)));
+    document.getElementById('roomsList').innerHTML = list.map(r => {
+      const bl = BLOCKS.find(x => x.id === r.block);
+      return `<div data-rm="${r.id}" class="rm-card p-2 rounded-md border cursor-pointer transition ${r.id === selectedRoomId ? 'border-[var(--primary)]' : 'border-[var(--border)] hover:border-[var(--primary)]'} bg-[var(--background)]">
+        <div class="flex items-center justify-between gap-2"><div class="flex items-center gap-1.5 min-w-0"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${ROOM_TYPES[r.type].color}"></span><span class="text-xs font-bold shrink-0">${r.code}</span><span class="text-xs truncate">${r.name}</span></div>${r.verified ? '<span class="text-xs text-[var(--success)] font-medium shrink-0">● Doc</span>' : ''}</div>
+        <div class="flex justify-between mt-1 text-xs text-[var(--muted-foreground)]"><span>${bl.short} · ${FLOOR_SHORT[r.floor]}</span><span class="text-[var(--link)]">View 3D →</span></div></div>`;
+    }).join('');
+    document.querySelectorAll('.rm-card').forEach(c => c.addEventListener('click', () => { const rm = ROOMS.find(r => r.id === c.dataset.rm); if (rm) selectRoom(rm, true); }));
+  }
+
+  function switchSideTab(tab) {
+    document.querySelectorAll('.side-tab').forEach(t => {
+      const a = t.dataset.tab === tab;
+      t.className = a ? 'side-tab flex-1 py-1.5 text-xs font-semibold border-b-2 border-[var(--primary)] text-[var(--foreground)] cursor-pointer transition'
+                      : 'side-tab flex-1 py-1.5 text-xs font-medium border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer transition';
+    });
+    document.getElementById('tabRoute').classList.toggle('hidden', tab !== 'route');
+    document.getElementById('tabRooms').classList.toggle('hidden', tab !== 'rooms');
+  }
+
+  // Pointer Controls
+  let dragging = false, dragMoved = false, panMode = false, lastX = 0, lastY = 0;
+  function pickAt(mx, my) {
+    for (let i = activeLabels.length - 1; i >= 0; i--) { const l = activeLabels[i]; if (mx >= l.x && mx <= l.x + l.w && my >= l.y && my <= l.y + l.h) return l.id; }
+    for (let i = activeHits.length - 1; i >= 0; i--) if (pointInPoly(mx, my, activeHits[i].pts)) return activeHits[i].id;
+    return null;
+  }
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('pointerdown', e => { canvas.setPointerCapture(e.pointerId); dragging = true; dragMoved = false; panMode = (e.button === 2 || e.shiftKey); lastX = e.clientX; lastY = e.clientY; });
+  canvas.addEventListener('pointermove', e => {
+    const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    if (dragging) {
+      const dx = e.clientX - lastX, dy = e.clientY - lastY; if (Math.hypot(dx, dy) > 2) dragMoved = true; lastX = e.clientX; lastY = e.clientY;
+      if (panMode) { const ps = cam.dist * 0.0022, cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw); camTarget.tx -= (dx * cy + dy * sy) * ps; camTarget.tz -= (-dx * sy + dy * cy) * ps; }
+      else { camTarget.yaw -= dx * 0.0075; camTarget.pitch = Math.max(0.16, Math.min(1.48, camTarget.pitch + dy * 0.006)); }
+      document.getElementById('hoverTooltip').classList.add('hidden'); return;
+    }
+    const id = pickAt(mx, my); hoveredHitId = id; canvas.style.cursor = id ? 'pointer' : 'grab';
+    const tip = document.getElementById('hoverTooltip');
+    if (id) {
+      tip.textContent = id.startsWith('rm:') ? ROOMS.find(r => r.id === id.slice(3))?.name || '' : BLOCKS.find(b => b.id === id.slice(4))?.name || '';
+      tip.style.left = Math.min(viewW - 220, mx + 14) + 'px'; tip.style.top = Math.max(10, my - 28) + 'px'; tip.classList.remove('hidden');
+    } else tip.classList.add('hidden');
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (dragging && !dragMoved) {
+      const rect = canvas.getBoundingClientRect(), id = pickAt(e.clientX - rect.left, e.clientY - rect.top);
+      if (id && id.startsWith('rm:')) { const rm = ROOMS.find(x => x.id === id.slice(3)); if (rm) selectRoom(rm, false); }
+      else if (id && id.startsWith('blk:')) { const bl = BLOCKS.find(x => x.id === id.slice(4)); if (bl) showBlockInspector(bl); }
+    }
+    dragging = false;
+  });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); camTarget.dist = Math.max(mode === 'classroom' ? 28 : 55, Math.min(mode === 'classroom' ? 110 : 520, camTarget.dist * (e.deltaY > 0 ? 1.09 : 0.91))); }, { passive: false });
+
+  // Button Events
+  document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.querySelectorAll('.side-tab').forEach(b => b.addEventListener('click', () => switchSideTab(b.dataset.tab)));
+  document.getElementById('btnOpenFloorFromTab').addEventListener('click', () => setMode('floorplan'));
+  document.getElementById('btnShowDirectPath').addEventListener('click', () => showDirectPath(false));
+  document.getElementById('btnQuickSwap').addEventListener('click', () => { [routeFromVal, routeToVal] = [routeToVal, routeFromVal]; showDirectPath(false); });
+  document.getElementById('btnClearRoute').addEventListener('click', () => { routeFromVal = ''; routeToVal = ''; computeRoute(); });
+  document.getElementById('btnPlayWalk').addEventListener('click', () => { if (!routePolyline.length) return; if (walkProgress >= 1) walkProgress = 0; walking = !walking; updateWalkBtn(); });
+  document.getElementById('btnPlayFullTour').addEventListener('click', () => { if (tourTimers.length) cancelTour(); else showDirectPath(true); });
+  document.querySelectorAll('.jb-stage').forEach(b => b.addEventListener('click', () => {
+    cancelTour(); const st = b.dataset.stage, epB = resolveEndpoint(routeToVal);
+    if (st === 'floorplan' && epB && epB.block.hasFloorplan) { fpBlockId = epB.block.id; fpFloorView = 'exploded'; if (epB.kind === 'room') selectedRoomId = epB.room.id; }
+    setMode(st);
+  }));
+  document.querySelectorAll('.fp-block-btn').forEach(b => b.addEventListener('click', () => { fpBlockId = b.dataset.fpblock; fpFloorView = 'exploded'; const rm = ROOMS.find(r => r.block === fpBlockId); if (rm) selectedRoomId = rm.id; syncFloorplanControls(); Object.assign(camTarget, { yaw: fpBlockId === 'main_block' ? 0.12 : 0.55, tx: 0, tz: 0, ty: (BLOCK_META[fpBlockId].floors - 1) * 9, dist: fpBlockId === 'main_block' ? 235 : 155 }); }));
+  document.querySelectorAll('.preset-btn').forEach(b => b.addEventListener('click', () => {
+    const p = b.dataset.preset;
+    if (p === 'hero') Object.assign(camTarget, { yaw: 0.25, pitch: 0.68, dist: 315, tx: 6, ty: 4, tz: -6 });
+    else if (p === 'top') Object.assign(camTarget, { yaw: 0, pitch: 1.44, dist: 350, tx: 4, ty: 0, tz: -4 });
+    else if (p === 'main') Object.assign(camTarget, { yaw: 0.35, pitch: 0.66, dist: 145, tx: 28, ty: 8, tz: 24 });
+    else if (p === 'newblk') Object.assign(camTarget, { yaw: -0.45, pitch: 0.56, dist: 155, tx: 46, ty: 10, tz: -84 });
+    else if (p === 'fit' && routePolyline.length) {
+      let mnX = Infinity, mxX = -Infinity, mnZ = Infinity, mxZ = -Infinity;
+      routePolyline.forEach(q => { mnX = Math.min(mnX, q.x); mxX = Math.max(mxX, q.x); mnZ = Math.min(mnZ, q.z); mxZ = Math.max(mxZ, q.z); });
+      Object.assign(camTarget, { tx: (mnX + mxX) / 2, tz: (mnZ + mxZ) / 2, ty: 4, dist: Math.max(140, Math.min(395, Math.max(mxX - mnX, mxZ - mnZ, 80) * 1.9)), pitch: 0.68 });
+    }
+  }));
+  document.querySelectorAll('.cr-preset-btn').forEach(b => b.addEventListener('click', () => {
+    const p = b.dataset.crpreset;
+    if (p === 'corner') Object.assign(camTarget, { yaw: 0.62, pitch: 0.52, dist: 56, tx: 0, ty: 3.5, tz: 0 });
+    else if (p === 'door') Object.assign(camTarget, { yaw: -0.22, pitch: 0.34, dist: 44, tx: 0, ty: 3.8, tz: -3 });
+    else if (p === 'teacher') Object.assign(camTarget, { yaw: 3.1, pitch: 0.38, dist: 48, tx: 0, ty: 3.2, tz: 2 });
+  }));
+  document.getElementById('btnWallCut').addEventListener('click', e => { autoCutaway = !autoCutaway; e.currentTarget.textContent = autoCutaway ? 'Auto Cutaway' : 'All Walls'; });
+  document.getElementById('btnPrevRoom').addEventListener('click', () => { const i = ROOMS.findIndex(r => r.id === selectedRoomId); selectRoom(ROOMS[(i - 1 + ROOMS.length) % ROOMS.length], false); });
+  document.getElementById('btnNextRoom').addEventListener('click', () => { const i = ROOMS.findIndex(r => r.id === selectedRoomId); selectRoom(ROOMS[(i + 1) % ROOMS.length], false); });
+  document.getElementById('btnCloseInsp').addEventListener('click', () => { selectedBlockId = null; document.getElementById('inspectorCard').classList.add('hidden'); });
+  document.getElementById('btnResetView').addEventListener('click', () => setMode(mode));
+  document.getElementById('btnZoomIn').addEventListener('click', () => camTarget.dist = Math.max(mode === 'classroom' ? 28 : 55, camTarget.dist * 0.82));
+  document.getElementById('btnZoomOut').addEventListener('click', () => camTarget.dist = Math.min(mode === 'classroom' ? 110 : 520, camTarget.dist * 1.22));
+  document.getElementById('btnRotLeft').addEventListener('click', () => camTarget.yaw += 0.45);
+  document.getElementById('btnRotRight').addEventListener('click', () => camTarget.yaw -= 0.45);
+  document.getElementById('btnLabels').addEventListener('click', e => { showLabels = !showLabels; e.currentTarget.textContent = showLabels ? 'Labels: On' : 'Labels: Off'; });
+  const lModes = ['day', 'golden', 'dusk'], lLbls = { day: 'Day', golden: 'Golden Hr', dusk: 'Dusk' };
+  document.getElementById('btnLighting').addEventListener('click', e => { lightingMode = lModes[(lModes.indexOf(lightingMode) + 1) % 3]; e.currentTarget.textContent = lLbls[lightingMode]; });
+  document.getElementById('btnTogglePanel').addEventListener('click', () => { document.getElementById('sidebarPanel').classList.toggle('hidden'); setTimeout(resizeCanvas, 50); });
+
+  document.getElementById('quickRoutes').innerHTML = [
+    ['blk:auto_stand', 'rm:mb_a12', 'Main Gate → Staff (A-12)'],
+    ['blk:auto_stand', 'rm:mb_c02', "Main Gate → Men's WC (C-02)"],
+    ['blk:auto_stand', 'rm:mb_c03', "Main Gate → Women's WC (C-03)"],
+    ['blk:auto_stand', 'rm:mb_c12', 'Main Gate → Admin (C-12)'],
+    ['blk:auto_stand', 'rm:mb_d22', 'Main Gate → D-Wing Lib (D-22)'],
+    ['blk:auto_stand', 'rm:mb_a22', 'Main Gate → A-22'],
+    ['blk:back_gate', 'rm:nb_11', 'Back Gate → SA-11'],
+    ['blk:canteen', 'rm:mb_e02', 'Annaporna → IDEA E-02'],
+    ['blk:dharithri', 'rm:mb_lib', 'Darithri → Library (C-20)'],
+  ].map(([a, b, lbl]) => `<button data-qa="${a}" data-qb="${b}" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-xs cursor-pointer">${lbl}</button>`).join('');
+  document.querySelectorAll('[data-qa]').forEach(b => b.addEventListener('click', () => { routeFromVal = b.dataset.qa; routeToVal = b.dataset.qb; showDirectPath(false); }));
+
+  // Boot!
+  resizeCanvas();
+  renderRoomDirectory();
+  computeRoute();
+  syncFloorplanControls();
+  requestAnimationFrame(render);
+
+  // Listen to parent Student/Faculty Campus AI Assistant navigation commands!
+  window.addEventListener('message', (event) => {
+    const data = event.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'CAMPUS_NAVIGATE_TO' && data.target) {
+      const hits = matchEndpointQuery(String(data.target));
+      if (hits.length) {
+        routeToVal = hits[0].val;
+        showDirectPath(false);
+      }
+    }
+  });
+})();
+</script>
+<script src="../campus-catalog.js"></script>
+<script src="../sections-data.js"></script>
+<script src="../section-finder.js" data-map="3d"></script>
+<script src="../voice-agent.js" data-map="3d"></script>
+</body>
+</html>
+
