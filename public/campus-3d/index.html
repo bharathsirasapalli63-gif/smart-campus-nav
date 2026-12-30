@@ -2056,7 +2056,25 @@
       for (const t of tokens) sc += hay.includes(t) ? 3 : -2;
       return { e, sc };
     }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).map(x => x.e);
-    return [...secResults, ...regular];
+
+    const merged = [...secResults, ...regular];
+    if (merged.length < 4 && typeof window.fuzzyFindCampusLocations === 'function') {
+      const seenVals = new Set(merged.map(m => m.val));
+      const fHits = window.fuzzyFindCampusLocations(q, { limit: 6 });
+      for (const h of fHits) {
+        const val = h.kind === 'room' ? ('rm:' + h.id) : ('blk:' + h.block);
+        if (seenVals.has(val)) continue;
+        seenVals.add(val);
+        merged.push({
+          val,
+          title: h.kind === 'room' ? `${h.code} — ${h.name}` : h.name,
+          sub: `${h.building_short} · ${h.floor_label}`,
+          badge: h.exact ? (h.kind === 'room' ? 'Room' : 'Place') : 'Nearest',
+          search: '',
+        });
+      }
+    }
+    return merged;
   }
   function syncSearchInputs() {
     const a = resolveEndpoint(routeFromVal), b = resolveEndpoint(routeToVal);
@@ -2251,8 +2269,22 @@
   computeRoute();
   syncFloorplanControls();
   requestAnimationFrame(render);
+
+  // Listen to parent Student/Faculty Campus AI Assistant navigation commands!
+  window.addEventListener('message', (event) => {
+    const data = event.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'CAMPUS_NAVIGATE_TO' && data.target) {
+      const hits = matchEndpointQuery(String(data.target));
+      if (hits.length) {
+        routeToVal = hits[0].val;
+        showDirectPath(false);
+      }
+    }
+  });
 })();
 </script>
+<script src="../campus-catalog.js"></script>
 <script src="../sections-data.js"></script>
 <script src="../section-finder.js" data-map="3d"></script>
 <script src="../voice-agent.js" data-map="3d"></script>

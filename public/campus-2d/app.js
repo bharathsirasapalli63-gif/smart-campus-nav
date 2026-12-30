@@ -804,7 +804,13 @@
     const isDest = input === toInput;
     function getSectionHits(q) {
       if (!isDest || !q.trim() || typeof window.matchCampusSection !== "function") return [];
-      return window.matchCampusSection(q).slice(0, 5);
+      const hasNum = /\d|\b(a|b|c|d|e)\b/i.test(q);
+      const list = window.matchCampusSection(q);
+      return (hasNum ? list : list.filter(s => s.section_label.toLowerCase().includes(q.toLowerCase()))).slice(0, 4);
+    }
+    function getFuzzyCatalogHits(q) {
+      if (!isDest || !q.trim() || typeof window.fuzzyFindCampusLocations !== "function") return [];
+      return window.fuzzyFindCampusLocations(q, { limit: 7 });
     }
     function selectSection(sec) {
       if (!state.fromId) setFrom("auto_stand");
@@ -820,11 +826,36 @@
         window.dispatchEvent(new CustomEvent("viit-section-selected", { detail: sec }));
       } catch (_) {}
     }
+    function selectCatalogHit(hit) {
+      if (!state.fromId) setFrom("auto_stand");
+      // Map specific Main Block room pins if available, otherwise route to the exact building
+      let placeId = hit.block && placeById[hit.block] ? hit.block : "main_block";
+      if (hit.code === "A-12" && placeById["mb_staff_room"]) placeId = "mb_staff_room";
+      else if (hit.code === "C-02" && placeById["mb_mens_washroom"]) placeId = "mb_mens_washroom";
+      else if (hit.code === "C-03" && placeById["mb_womens_washroom"]) placeId = "mb_womens_washroom";
+      else if (hit.code === "C-12" && placeById["mb_admin_room"]) placeId = "mb_admin_room";
+      else if (hit.code === "D-22" && placeById["mb_dwing_library"]) placeId = "mb_dwing_library";
+      setTo(placeId);
+      toInput.value = hit.kind === "room"
+        ? `${hit.code} — ${hit.name} (${hit.building_short})`
+        : `${hit.name}`;
+      dropdown.classList.remove("open");
+      if (state.fromId) computeAndDisplayRoute();
+      if (typeof showToast === "function") {
+        const prefix = hit.exact ? "" : "Nearest match: ";
+        showToast(hit.kind === "room"
+          ? `${prefix}${hit.code} — ${hit.name} · ${hit.building_short}, ${hit.floor_label}${hit.wing ? " (" + hit.wing + " Wing)" : ""}`
+          : `${prefix}${hit.name}`);
+      }
+    }
     function openList() {
-      const secHits = getSectionHits(input.value);
-      const list = matchPlaces(input.value);
+      const q = input.value.trim();
+      const secHits = getSectionHits(q);
+      const list = matchPlaces(q);
+      const catHits = getFuzzyCatalogHits(q);
+      const shownPlaceIds = new Set();
       dropdown.innerHTML = "";
-      if (!secHits.length && !list.length) {
+      if (!secHits.length && !list.length && !catHits.length) {
         dropdown.innerHTML = `<div class="dd-item"><span style="color:var(--muted)">No matching location</span></div>`;
       } else {
         secHits.forEach((sec) => {
@@ -838,7 +869,21 @@
           });
           dropdown.appendChild(item);
         });
-        list.slice(0, 12).forEach((p) => {
+        // Show exact & fuzzy room hits (like DB-303, DA-303) right near the top!
+        catHits.filter(h => h.kind === "room").slice(0, 6).forEach((h) => {
+          const item = document.createElement("div");
+          item.className = "dd-item";
+          item.setAttribute("role", "option");
+          const tag = h.exact ? "" : ` <em style="color:#788B62;font-size:10px;font-style:normal;font-weight:700">(Nearest)</em>`;
+          item.innerHTML = `<span><strong style="color:#C97957">${h.code}</strong> — ${h.name}${tag}</span><small>${h.building_short} · ${h.floor_label}</small>`;
+          item.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            selectCatalogHit(h);
+          });
+          dropdown.appendChild(item);
+        });
+        list.slice(0, 8).forEach((p) => {
+          shownPlaceIds.add(p.id);
           const item = document.createElement("div");
           item.className = "dd-item";
           item.setAttribute("role", "option");
@@ -850,6 +895,20 @@
           });
           dropdown.appendChild(item);
         });
+        // If no direct place matched, also show fuzzy block matches ("dharitri", "sagra", "cantean")
+        if (!list.length) {
+          catHits.filter(h => h.kind === "block" && !shownPlaceIds.has(h.block)).slice(0, 4).forEach((h) => {
+            const item = document.createElement("div");
+            item.className = "dd-item";
+            item.setAttribute("role", "option");
+            item.innerHTML = `<span>${h.name} <em style="color:#788B62;font-size:10px;font-style:normal;font-weight:700">(Nearest)</em></span><small>${h.dept}</small>`;
+            item.addEventListener("mousedown", (e) => {
+              e.preventDefault();
+              selectCatalogHit(h);
+            });
+            dropdown.appendChild(item);
+          });
+        }
       }
       dropdown.classList.add("open");
     }
@@ -858,17 +917,19 @@
     input.addEventListener("blur", () => setTimeout(() => dropdown.classList.remove("open"), 150));
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
-        const secHits = getSectionHits(input.value);
-        if (secHits.length) {
-          selectSection(secHits[0]);
-          return;
-        }
-        const list = matchPlaces(input.value);
+        const q = input.value.trim();
+        const secHits = getSectionHits(q);
+        if (secHits.length) { selectSection(secHits[0]); return; }
+        const catHits = getFuzzyCatalogHits(q);
+        if (catHits.length && catHits[0].kind === "room" && catHits[0].score >= 100) { selectCatalogHit(catHits[0]); return; }
+        const list = matchPlaces(q);
         if (list.length) {
           onSelect(list[0].id);
           dropdown.classList.remove("open");
           if (state.fromId && state.toId) computeAndDisplayRoute();
+          return;
         }
+        if (catHits.length) selectCatalogHit(catHits[0]);
       }
     });
   }

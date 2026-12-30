@@ -8,8 +8,10 @@ interface Message {
   role: 'user' | 'assistant';
   text?: string;
   verified?: boolean;
+  exact?: boolean;
   matchType?: 'room' | 'faculty' | 'section';
   entity?: any;
+  alternatives?: Array<{ code: string; name: string; buildingName: string; floorLabel: string; map2dPlaceId?: string; map3dTarget?: string }>;
   distanceMeters?: number | null;
   estimatedMinutes?: number | null;
   helpDesk?: any;
@@ -21,10 +23,11 @@ interface Props {
   gate: GateId;
   onNavigateToRoom: (roomId: string) => void;
   onNavigateToPlaceId?: (placeId: string, label?: string) => void;
+  onNavigate3DTarget?: (target: string) => void;
   t: (k: string) => string;
 }
 
-export const CampusAssistant: React.FC<Props> = ({ open, onClose, gate, onNavigateToRoom, onNavigateToPlaceId, t }) => {
+export const CampusAssistant: React.FC<Props> = ({ open, onClose, gate, onNavigateToRoom, onNavigateToPlaceId, onNavigate3DTarget, t }) => {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -32,12 +35,12 @@ export const CampusAssistant: React.FC<Props> = ({ open, onClose, gate, onNaviga
   if (!open) return null;
 
   const samples = [
+    'DA-303',
+    'DB-303',
     'Where is ECE 2?',
-    'Where is CSE 1?',
-    t('aiSample1'),
-    t('aiSample2'),
-    t('aiSample3'),
-    t('aiSample4'),
+    'D-Wing Library',
+    'Administration Room',
+    "Men's Washroom",
   ];
 
   const ask = async (q: string) => {
@@ -54,8 +57,10 @@ export const CampusAssistant: React.FC<Props> = ({ open, onClose, gate, onNaviga
           id: `a-${Date.now()}`,
           role: 'assistant',
           verified: res.verified,
+          exact: res.exact !== false,
           matchType: res.matchType,
           entity: res.entity,
+          alternatives: res.alternatives,
           distanceMeters: res.distanceMeters,
           estimatedMinutes: res.estimatedMinutes,
           helpDesk: res.helpDesk,
@@ -140,11 +145,13 @@ export const CampusAssistant: React.FC<Props> = ({ open, onClose, gate, onNaviga
                 m.text
               ) : m.verified && m.entity ? (
                 <div className="flex-col gap-2" style={{ display: 'flex' }}>
-                  <span className="text-xs font-bold" style={{ color: 'var(--success)' }}>
+                  <span className="text-xs font-bold" style={{ color: m.exact === false ? 'var(--warning)' : 'var(--success)' }}>
                     {m.matchType === 'faculty'
                       ? t('aiFoundFaculty')
                       : m.matchType === 'section'
                       ? 'Verified Section → Room Mapping'
+                      : m.exact === false
+                      ? 'Nearest Matching Location'
                       : t('aiFoundRoom')}
                   </span>
                   <div className="font-bold">
@@ -156,6 +163,7 @@ export const CampusAssistant: React.FC<Props> = ({ open, onClose, gate, onNaviga
                   </div>
                   <div className="text-xs text-muted">
                     {m.entity.buildingName} · {m.entity.floorLabel}
+                    {m.entity.wing ? ` · ${m.entity.wing} Wing` : ''}
                     {m.entity.yearLabel ? ` · ${m.entity.yearLabel}` : ''}
                     {m.distanceMeters ? ` · ~${m.distanceMeters} m (${m.estimatedMinutes} min)` : ''}
                   </div>
@@ -163,12 +171,12 @@ export const CampusAssistant: React.FC<Props> = ({ open, onClose, gate, onNaviga
                     type="button"
                     className="btn btn-route btn-sm mt-2"
                     onClick={() => {
-                      if (m.matchType === 'section' && m.entity.map2dPlaceId && onNavigateToPlaceId) {
-                        onNavigateToPlaceId(m.entity.map2dPlaceId, `${m.entity.sectionLabel} → Room ${m.entity.roomCode}`);
+                      if (onNavigate3DTarget) {
+                        onNavigate3DTarget(m.entity.map3dTarget || m.entity.roomCode || m.entity.roomName);
+                      } else if (m.entity.map2dPlaceId && onNavigateToPlaceId) {
+                        onNavigateToPlaceId(m.entity.map2dPlaceId, `${m.entity.roomCode} — ${m.entity.roomName}`);
                       } else if (m.entity.roomId) {
                         onNavigateToRoom(m.entity.roomId);
-                      } else if (m.entity.map2dPlaceId && onNavigateToPlaceId) {
-                        onNavigateToPlaceId(m.entity.map2dPlaceId);
                       }
                       onClose();
                     }}
@@ -176,6 +184,25 @@ export const CampusAssistant: React.FC<Props> = ({ open, onClose, gate, onNaviga
                     <Navigation size={14} />
                     {t('aiNavigateBtn')}
                   </button>
+                  {m.alternatives && m.alternatives.length > 0 && (
+                    <div className="flex wrap gap-1 mt-1">
+                      {m.alternatives.slice(0, 3).map((alt) => (
+                        <button
+                          key={`${alt.code}-${alt.name}`}
+                          type="button"
+                          className="chip"
+                          style={{ cursor: 'pointer', fontSize: 11, padding: '3px 8px' }}
+                          onClick={() => {
+                            if (onNavigate3DTarget) onNavigate3DTarget(alt.map3dTarget || alt.code);
+                            else if (alt.map2dPlaceId && onNavigateToPlaceId) onNavigateToPlaceId(alt.map2dPlaceId, alt.code);
+                            onClose();
+                          }}
+                        >
+                          {alt.code} · {alt.buildingName}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="flex-col gap-2" style={{ display: 'flex' }}>

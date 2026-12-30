@@ -11,44 +11,53 @@
 
   const I18N = {
     en: {
-      pill: 'Find Section',
-      title: 'Section → Room Finder',
-      sub: 'Type e.g. ECE 1, ECE 2, CSE 3, IT 1 or pick below',
-      searchPlaceholder: 'e.g. ece 2, cse 1, aids 3, it 2…',
+      pill: 'Find Room / Section',
+      title: 'Year · Dept · Section → Room',
+      sub: 'Filter by Year & Dept or type e.g. ECE 2, DB-303, library',
+      searchPlaceholder: 'e.g. ece 2, 2nd year it, db-303, libry…',
+      yearLabel: 'Year',
+      allYears: 'All Years',
       deptLabel: 'Department',
       secLabel: 'Section',
-      allDepts: 'Select Dept',
+      allDepts: 'All Depts',
       roomLabel: 'Room',
+      nearestLabel: 'Nearest',
       locateBtn: 'Locate on Map',
-      noMatch: 'No section found. Try ECE 1, CSE 2, IT 1, ME 1.',
+      noMatch: 'No match found. Try ECE 1, 2nd Year CSE, DB-303.',
       routedMsg: 'Route updated to',
       close: 'Close',
     },
     te: {
-      pill: 'సెక్షన్ వెతుకు',
-      title: 'సెక్షన్ → గది నంబర్',
-      sub: 'ఉదా: ECE 1, ECE 2, CSE 3, IT 1 టైప్ చేయండి',
-      searchPlaceholder: 'ఉదా: ece 2, cse 1, aids 3, it 2…',
+      pill: 'గది / సెక్షన్',
+      title: 'సంవత్సరం · విభాగం · సెక్షన్ → గది',
+      sub: 'సంవత్సరం & విభాగం ఎంచుకోండి లేదా ECE 2, DB-303 టైప్ చేయండి',
+      searchPlaceholder: 'ఉదా: ece 2, 2nd year it, db-303…',
+      yearLabel: 'సంవత్సరం',
+      allYears: 'అన్ని సంవత్సరాలు',
       deptLabel: 'విభాగం',
       secLabel: 'సెక్షన్',
-      allDepts: 'విభాగం ఎంచుకోండి',
+      allDepts: 'అన్ని విభాగాలు',
       roomLabel: 'గది నంబర్',
+      nearestLabel: 'దగ్గరి సరిపోలిక',
       locateBtn: 'మ్యాప్‌లో చూపించు',
-      noMatch: 'సెక్షన్ దొరకలేదు. ECE 1, CSE 2, IT 1 ప్రయత్నించండి.',
+      noMatch: 'సరిపోయే గది లేదా సెక్షన్ దొరకలేదు.',
       routedMsg: 'మార్గం చూపుతున్నది',
       close: 'మూసివేయి',
     },
     hi: {
-      pill: 'सेक्शन खोजें',
-      title: 'सेक्शन → रूम नंबर',
-      sub: 'जैसे: ECE 1, ECE 2, CSE 3, IT 1 टाइप करें',
-      searchPlaceholder: 'जैसे: ece 2, cse 1, aids 3, it 2…',
+      pill: 'रूम / सेक्शन',
+      title: 'वर्ष · विभाग · सेक्शन → रूम',
+      sub: 'वर्ष और विभाग चुनें या ECE 2, DB-303 टाइप करें',
+      searchPlaceholder: 'जैसे: ece 2, 2nd year it, db-303…',
+      yearLabel: 'वर्ष',
+      allYears: 'सभी वर्ष',
       deptLabel: 'विभाग',
       secLabel: 'सेक्शन',
-      allDepts: 'विभाग चुनें',
+      allDepts: 'सभी विभाग',
       roomLabel: 'कमरा',
+      nearestLabel: 'निकटतम मिलान',
       locateBtn: 'मैप पर दिखाएं',
-      noMatch: 'कोई सेक्शन नहीं मिला। ECE 1, CSE 2, IT 1 आज़माएं।',
+      noMatch: 'कोई कमरा या सेक्शन नहीं मिला।',
       routedMsg: 'मार्ग दिखाया गया',
       close: 'बंद करें',
     },
@@ -68,6 +77,7 @@
     lang: readLang(),
     open: false,
     query: '',
+    year: '',
     dept: '',
     secId: '',
     feedback: '',
@@ -110,8 +120,8 @@
       border-color: #788B62;
     }
     .sf-card {
-      width: 310px;
-      max-width: calc(100vw - 28px);
+      width: 344px;
+      max-width: calc(100vw - 24px);
       background: #FFFFFF;
       color: #302E29;
       border: 1px solid #D8D0C1;
@@ -145,12 +155,12 @@
     .sf-input, .sf-select {
       width: 100%;
       height: 36px;
-      padding: 0 10px;
+      padding: 0 9px;
       border-radius: 9px;
       border: 1px solid #D8D0C1;
       background: #F7F3E9;
       color: #302E29;
-      font-size: 12.5px;
+      font-size: 12px;
       outline: none;
       transition: border-color 180ms ease, box-shadow 180ms ease;
     }
@@ -166,7 +176,7 @@
     }
     .sf-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 6px;
     }
     .sf-label {
@@ -263,7 +273,6 @@
     const t = I18N[state.lang] || I18N.en;
 
     if (MAP_TYPE === '2d') {
-      // 1) Set starting gate automatically if empty (default Main Gate)
       const fromInput = document.getElementById('fromInput');
       const fromDrop = document.getElementById('fromDropdown');
       if (fromInput && !fromInput.value.trim()) {
@@ -271,14 +280,13 @@
         fromInput.dispatchEvent(new Event('input', { bubbles: true }));
         fromInput.dispatchEvent(new Event('focus', { bubbles: true }));
         const fi = fromDrop && fromDrop.querySelector('.dd-item');
-        if (fi) fi.click();
+        if (fi) { fi.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); fi.click(); }
       }
-      // 2) Set destination using exact section label (displays room number + routes to building)
       const toInput = document.getElementById('toInput');
       const toDrop = document.getElementById('toDropdown');
       const goBtn = document.getElementById('goBtn');
       if (toInput && toDrop) {
-        toInput.value = sec.section_label;
+        toInput.value = sec.room_code || sec.section_label;
         toInput.dispatchEvent(new Event('input', { bubbles: true }));
         toInput.dispatchEvent(new Event('focus', { bubbles: true }));
         let item = toDrop.querySelector('.dd-item');
@@ -299,7 +307,6 @@
         if (goBtn) goBtn.click();
       }
     } else {
-      // 3D Map: route directly to the EXACT classroom room code!
       const toSearch = document.getElementById('toSearch');
       const toDrop = document.getElementById('toDropdown');
       const goBtn = document.getElementById('btnShowDirectPath');
@@ -317,23 +324,39 @@
 
     state.feedback = `${t.routedMsg}: ${sec.section_label} → ${t.roomLabel} ${sec.room_code} (${sec.building_name} · ${sec.floor_label})`;
     render();
-    // Also notify Voice Agent if open
     try {
       window.dispatchEvent(new CustomEvent('viit-section-selected', { detail: sec }));
     } catch (_) {}
   }
 
-  // Expose helper globally so Voice Agent can call it when user speaks "ECE 2"!
   window.routeToCampusSection = routeToSection;
 
   const root = document.createElement('div');
   root.className = 'sf-root';
   document.body.appendChild(root);
 
+  function parseYearFromQuery(q) {
+    const low = String(q || '').toLowerCase();
+    if (/\b(1st|first|1\s*yr|fe)\b/.test(low)) return '1st Year';
+    if (/\b(2nd|second|2\s*yr|ii)\b/.test(low)) return '2nd Year';
+    if (/\b(3rd|third|3\s*yr|iii)\b/.test(low)) return '3rd Year';
+    if (/\b(4th|fourth|final|4\s*yr|iv)\b/.test(low)) return '4th Year';
+    return '';
+  }
+
+  function map2dForBlock(blockId) {
+    if (blockId === 'new_block') return 'new_block';
+    if (blockId === 'dharithri') return 'dharithri';
+    return 'main_block';
+  }
+
   function render() {
     const t = I18N[state.lang] || I18N.en;
     const all = getAllSections();
-    const depts = Array.from(new Set(all.map(s => s.department_code))).sort();
+    const years = Array.from(new Set(all.map(s => s.year_label).filter(Boolean))).sort();
+    const byYear = state.year ? all.filter(s => s.year_label === state.year) : all;
+    const depts = Array.from(new Set(byYear.map(s => s.department_code))).sort();
+    if (state.dept && !depts.includes(state.dept)) state.dept = '';
 
     if (!state.open) {
       root.innerHTML = `
@@ -346,16 +369,43 @@
       return;
     }
 
-    let matches = all;
+    let matches = byYear;
     if (state.query.trim()) {
-      matches = typeof window.matchCampusSection === 'function'
-        ? window.matchCampusSection(state.query, all)
-        : all.filter(s => s.section_label.toLowerCase().includes(state.query.toLowerCase()));
+      const qYear = parseYearFromQuery(state.query);
+      const secPool = qYear ? all.filter(s => s.year_label === qYear) : byYear;
+      const cleanedQ = state.query.replace(/\b(1st|2nd|3rd|4th|first|second|third|fourth|final|year|yr)\b/gi, '').trim();
+      const secMatches = typeof window.matchCampusSection === 'function'
+        ? window.matchCampusSection(cleanedQ || state.query, secPool)
+        : secPool.filter(s => s.section_label.toLowerCase().includes(state.query.toLowerCase()));
+      const seenCodes = new Set(secMatches.map(s => String(s.room_code).toUpperCase()));
+      const roomMatches = [];
+      if (typeof window.fuzzyFindCampusLocations === 'function') {
+        const hits = window.fuzzyFindCampusLocations(state.query, { limit: 8 });
+        for (const h of hits) {
+          if (h.kind !== 'room') continue;
+          const up = h.code.toUpperCase();
+          if (seenCodes.has(up)) continue;
+          seenCodes.add(up);
+          roomMatches.push({
+            id: 'rm-' + h.id,
+            department_code: h.dept || h.wing,
+            section_number: '',
+            section_label: h.name,
+            year_label: h.exact ? '' : t.nearestLabel,
+            room_code: h.code,
+            building_name: h.building_short,
+            floor_label: h.floor_label,
+            map2d_place_id: map2dForBlock(h.block),
+            map3d_target: h.code,
+          });
+        }
+      }
+      matches = [...secMatches, ...roomMatches];
     } else if (state.dept) {
-      matches = all.filter(s => s.department_code === state.dept);
+      matches = byYear.filter(s => s.department_code === state.dept);
     }
 
-    const deptSections = state.dept ? all.filter(s => s.department_code === state.dept) : [];
+    const deptSections = state.dept ? byYear.filter(s => s.department_code === state.dept) : [];
     const activeSec = matches.find(s => s.id === state.secId) || matches[0] || null;
 
     root.innerHTML = `
@@ -371,6 +421,13 @@
         <input type="text" class="sf-input" id="sfQueryInput" value="${state.query.replace(/"/g, '&quot;')}" placeholder="${t.searchPlaceholder}" autocomplete="off" />
 
         <div class="sf-row">
+          <div>
+            <label class="sf-label" for="sfYearSel">${t.yearLabel}</label>
+            <select id="sfYearSel" class="sf-select">
+              <option value="">${t.allYears}</option>
+              ${years.map(y => `<option value="${y}" ${state.year === y ? 'selected' : ''}>${y}</option>`).join('')}
+            </select>
+          </div>
           <div>
             <label class="sf-label" for="sfDeptSel">${t.deptLabel}</label>
             <select id="sfDeptSel" class="sf-select">
@@ -390,10 +447,10 @@
         <div class="sf-list">
           ${matches.length === 0
             ? `<div style="font-size:11.5px;color:#594F43;padding:8px 4px;text-align:center;">${t.noMatch}</div>`
-            : matches.slice(0, 8).map(s => `
+            : matches.slice(0, 10).map(s => `
               <button type="button" class="sf-item ${activeSec && activeSec.id === s.id ? 'selected' : ''}" data-sec-id="${s.id}">
-                <div>
-                  <div style="font-size:12.5px;font-weight:800;">${s.section_label} ${s.year_label ? `<span style="font-weight:500;font-size:10.5px;opacity:0.78;">· ${s.year_label}</span>` : ''}</div>
+                <div style="min-width:0;">
+                  <div style="font-size:12px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${s.section_label} ${s.year_label ? `<span style="font-weight:600;font-size:10px;opacity:0.78;">· ${s.year_label}</span>` : ''}</div>
                   <div style="font-size:10.5px;opacity:0.82;">${s.building_name} · ${s.floor_label}</div>
                 </div>
                 <span class="sf-room-pill">${s.room_code}</span>
@@ -402,7 +459,7 @@
         </div>
 
         <button type="button" class="sf-go" id="sfGoBtn" ${!activeSec ? 'disabled' : ''}>
-          ${activeSec ? `${t.locateBtn}: ${activeSec.section_label} → ${activeSec.room_code}` : t.locateBtn}
+          ${activeSec ? `${t.locateBtn}: ${activeSec.room_code}` : t.locateBtn}
         </button>
 
         ${state.feedback ? `<div class="sf-feedback">${state.feedback}</div>` : ''}
@@ -414,7 +471,6 @@
     const qInp = root.querySelector('#sfQueryInput');
     qInp.oninput = (e) => {
       state.query = e.target.value;
-      state.dept = '';
       state.secId = '';
       state.feedback = '';
       render();
@@ -431,6 +487,14 @@
       }
     };
 
+    root.querySelector('#sfYearSel').onchange = (e) => {
+      state.year = e.target.value;
+      state.query = '';
+      state.secId = '';
+      state.feedback = '';
+      render();
+    };
+
     root.querySelector('#sfDeptSel').onchange = (e) => {
       state.dept = e.target.value;
       state.query = '';
@@ -441,14 +505,15 @@
 
     root.querySelector('#sfSecSel').onchange = (e) => {
       state.secId = e.target.value;
-      const picked = all.find(s => s.id === state.secId);
+      const picked = matches.find(s => s.id === state.secId) || all.find(s => s.id === state.secId);
       if (picked) routeToSection(picked);
       else render();
     };
 
     root.querySelectorAll('[data-sec-id]').forEach(btn => {
       btn.onclick = () => {
-        const picked = all.find(s => s.id === btn.getAttribute('data-sec-id'));
+        const sid = btn.getAttribute('data-sec-id');
+        const picked = matches.find(s => s.id === sid) || all.find(s => s.id === sid);
         if (picked) {
           state.secId = picked.id;
           routeToSection(picked);

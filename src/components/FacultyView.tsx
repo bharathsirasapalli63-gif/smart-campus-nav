@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Calendar, Building2, ClipboardEdit, Map, LogOut, Clock, Send } from 'lucide-react';
+import { Calendar, ClipboardEdit, Map, LogOut, Clock, Send } from 'lucide-react';
 import { apiFetch } from '../api';
 import { AuthLoginCard } from './AuthLoginCard';
-import type { AllocationRow, AuthUser, CampusRequest, TimetableRow } from '../types';
+import type { AuthUser, CampusRequest, TimetableRow } from '../types';
 
 interface Props {
   token: string | null;
@@ -16,9 +16,8 @@ interface Props {
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 
 export const FacultyView: React.FC<Props> = ({ token, user, onLogin, onLogout, showToast, t }) => {
-  const [tab, setTab] = useState<'timetable' | 'allocations' | 'requests' | 'map'>('timetable');
+  const [tab, setTab] = useState<'timetable' | 'requests' | 'map'>('timetable');
   const [timetable, setTimetable] = useState<TimetableRow[]>([]);
-  const [allocations, setAllocations] = useState<AllocationRow[]>([]);
   const [requests, setRequests] = useState<CampusRequest[]>([]);
   const [rooms, setRooms] = useState<Array<{ id: string; room_code: string; name: string; building_name: string; floor_label: string }>>([]);
   const [loading, setLoading] = useState(false);
@@ -38,7 +37,6 @@ export const FacultyView: React.FC<Props> = ({ token, user, onLogin, onLogout, s
     try {
       const res = await apiFetch<any>('/api/faculty/dashboard', {}, activeToken);
       setTimetable(res.timetable || []);
-      setAllocations(res.allocations || []);
       setRequests(res.requests || []);
       setRooms(res.availableRooms || []);
       if (res.timetable?.length && !ccTimetableId) {
@@ -159,9 +157,6 @@ export const FacultyView: React.FC<Props> = ({ token, user, onLogin, onLogout, s
         <button type="button" className={`btn btn-sm ${tab === 'timetable' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('timetable')}>
           <Calendar size={15} /> {t('facTabTimetable')}
         </button>
-        <button type="button" className={`btn btn-sm ${tab === 'allocations' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('allocations')}>
-          <Building2 size={15} /> {t('facTabAllocations')}
-        </button>
         <button type="button" className={`btn btn-sm ${tab === 'requests' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setTab('requests')}>
           <ClipboardEdit size={15} /> {t('facTabRequests')} ({requests.length})
         </button>
@@ -205,24 +200,6 @@ export const FacultyView: React.FC<Props> = ({ token, user, onLogin, onLogout, s
               );
             })}
           </div>
-        </div>
-      )}
-
-      {/* B. Classroom & Lab Allocations */}
-      {!loading && tab === 'allocations' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 16 }}>
-          {allocations.map(al => (
-            <div key={al.id} className="card-solid p-5 flex-col gap-2" style={{ display: 'flex' }}>
-              <div className="flex items-center justify-between">
-                <span className="badge badge-info" style={{ textTransform: 'capitalize' }}>{al.allocation_type}</span>
-                <span className="text-xs text-muted">{al.academic_term}</span>
-              </div>
-              <div style={{ fontSize: 20, fontWeight: 800 }}>{al.room_code}</div>
-              <div className="font-semibold text-sm">{al.room_name}</div>
-              <div className="text-xs text-muted">{al.building_name} · {al.floor_label} · Cap {al.capacity}</div>
-              {al.notes && <p className="text-xs text-muted" style={{ margin: '6px 0 0' }}>{al.notes}</p>}
-            </div>
-          ))}
         </div>
       )}
 

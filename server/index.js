@@ -10,6 +10,7 @@ import { db, logAudit } from './db.js';
 import { seedDatabase } from './seed.js';
 import { requireAuth, requireRole, signToken } from './auth.js';
 import { calculateRoute } from './navigator.js';
+import { fuzzyFindCampusLocations } from './rooms-full-seed.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -376,6 +377,49 @@ app.post('/api/assistant', (req, res) => {
   }
 
   if (!matchedRoom) {
+    // Check full 326-room + 18-block fuzzy catalog (DA-303, DB-303, typos & nearest matches!)
+    const fHits = fuzzyFindCampusLocations(question, { limit: 4 });
+    if (fHits.length > 0) {
+      const top = fHits[0];
+      const map2d = (blk, code) => {
+        if (code === 'A-12') return 'mb_staff_room';
+        if (code === 'C-02') return 'mb_mens_washroom';
+        if (code === 'C-03') return 'mb_womens_washroom';
+        if (code === 'C-12') return 'mb_admin_room';
+        if (code === 'D-22') return 'mb_dwing_library';
+        if (blk === 'new_block') return 'new_block';
+        if (blk === 'dharithri') return 'dharithri';
+        return 'main_block';
+      };
+      return res.json({
+        verified: true,
+        exact: top.exact,
+        matchType: 'room',
+        entity: {
+          roomId: null,
+          roomCode: top.code,
+          roomName: top.name,
+          buildingName: top.building_name,
+          floorLabel: top.floor_label,
+          wing: top.wing,
+          departmentName: top.dept,
+          description: top.desc,
+          map2dPlaceId: map2d(top.block, top.kind === 'room' ? top.code : undefined),
+          map3dTarget: top.kind === 'room' ? top.code : top.name,
+        },
+        alternatives: fHits.slice(1).map(h => ({
+          code: h.code,
+          name: h.name,
+          buildingName: h.building_short,
+          floorLabel: h.floor_label,
+          map2dPlaceId: map2d(h.block, h.kind === 'room' ? h.code : undefined),
+          map3dTarget: h.kind === 'room' ? h.code : h.name,
+        })),
+        distanceMeters: null,
+        estimatedMinutes: null,
+        provider: 'verified-full-catalog',
+      });
+    }
     return res.json({
       verified: false,
       helpDesk: reception,

@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import { PUBLIC_CAMPUS_FALLBACK } from './data/publicCampusFallback';
 import { handleStaticDemoRequest } from './data/demoPreviewStore';
 import { loadActiveSections, matchSection } from './data/sectionsCatalog';
+import { fuzzyFindCampusLocations } from './data/fullRoomsCatalog';
 import type { Lang, GateId, CampusData, CampusSection, Room, RouteResult, QrEntryData, AuthUser } from './types';
 
 // No API keys are stored in frontend source code.
@@ -51,19 +52,45 @@ function getBaseAppUrl(origin?: string): string {
   return 'https://bharathsirasapalli63-gif.github.io/smart-campus-nav';
 }
 
+function map2dPlaceForBlock(blockId: string, roomCode?: string): string {
+  if (roomCode === 'A-12') return 'mb_staff_room';
+  if (roomCode === 'C-02') return 'mb_mens_washroom';
+  if (roomCode === 'C-03') return 'mb_womens_washroom';
+  if (roomCode === 'C-12') return 'mb_admin_room';
+  if (roomCode === 'D-22') return 'mb_dwing_library';
+  if (blockId === 'new_block') return 'new_block';
+  if (blockId === 'dharithri') return 'dharithri';
+  if (blockId === 'canteen') return 'canteen';
+  if (blockId === 'food_bite') return 'food_bite';
+  if (blockId === 'mech_labs') return 'mech_labs';
+  if (blockId === 'bsh_dept') return 'bsh_dept';
+  if (blockId === 'vipt') return 'vipt';
+  if (blockId === 'students_parking') return 'students_parking';
+  if (blockId === 'bus_parking') return 'bus_parking';
+  if (blockId === 'courts') return 'courts';
+  if (blockId === 'park') return 'park';
+  if (blockId === 'school') return 'school';
+  if (blockId === 'main_ground') return 'main_ground';
+  if (blockId === 'play_ground') return 'play_ground';
+  if (blockId === 'auto_stand') return 'auto_stand';
+  if (blockId === 'back_gate') return 'back_gate';
+  return 'main_block';
+}
+
 function localVerifiedAssistant(question: string) {
   const q = question.toLowerCase();
   const helpDesk = PUBLIC_CAMPUS_FALLBACK.helplines.find(h => h.office_key === 'reception') || PUBLIC_CAMPUS_FALLBACK.helplines[0];
 
   // 1) Check Department + Section -> Room Number FIRST (e.g., "Where is ECE 2?", "ece 1", "cse 3")
-  const hasSecNum = /\b([a-z&]{2,6})\s*[-–]?\s*([1-9]|[a-e])\b/i.test(q.replace(/[?.!]/g, ''));
-  if (hasSecNum) {
+  const hasDeptAndSec = /\b(ece|cse|it|me|mech|eee|mca|fe|aids|ai&ds|cai|cds|cse-ai|cse-ds|ఈసీఈ|ఈసిఈ|ईसीई|సిఎస్ఇ|సీఎస్ఈ|सीएसई|ఐటీ|आईटी)\s*[-–]?\s*([1-9]|[a-e])\b/i.test(q.replace(/[?.!]/g, ''));
+  if (hasDeptAndSec) {
     const secHits = matchSection(question);
     if (secHits.length > 0) {
       const sec = secHits[0];
       const linkedRoom = PUBLIC_CAMPUS_FALLBACK.rooms.find(r => r.room_code.toLowerCase() === sec.room_code.toLowerCase()) || null;
       return {
         verified: true,
+        exact: true,
         matchType: 'section' as const,
         entity: {
           sectionId: sec.id,
@@ -81,73 +108,48 @@ function localVerifiedAssistant(question: string) {
         },
         distanceMeters: null,
         estimatedMinutes: null,
-        provider: 'verified-static-directory',
+        provider: 'verified-offline-catalog',
       };
     }
   }
 
-  const rules: Array<{ keys: string[]; match: (r: Room) => boolean }> = [
-    { keys: ['staff room', 'staffroom', 'faculty room', 'a-12'], match: r => r.room_code === 'A-12' },
-    { keys: ["men's washroom", 'mens washroom', 'gents washroom', 'boys washroom', 'c-02'], match: r => r.room_code === 'C-02' },
-    { keys: ["women's washroom", 'womens washroom', 'ladies washroom', 'girls washroom', 'c-03'], match: r => r.room_code === 'C-03' },
-    { keys: ['administration room', 'admin room', 'c wing 1st', 'c-wing 1st', 'c-12'], match: r => r.room_code === 'C-12' },
-    { keys: ['d-wing library', 'd wing library', '2nd floor library', 'd-22'], match: r => r.room_code === 'D-22' },
-    { keys: ['principal', 'admin', 'admission', 'office'], match: r => r.room_code === 'A-01' },
-    { keys: ['exam', 'hall ticket', 'controller'], match: r => r.room_code === 'C-01' },
-    { keys: ['library', 'book', 'dhara'], match: r => r.room_code === 'C-20' },
-    { keys: ['medical', 'clinic', 'hospital', 'first aid', 'doctor'], match: r => r.room_code === 'A-MED' },
-    { keys: ['security', 'guard', 'reception', 'help desk', 'helpdesk'], match: r => r.room_code === 'A-02' },
-    { keys: ['annaporna', 'canteen', 'food', 'lunch', 'eat'], match: r => r.room_code === 'AC-01' },
-    { keys: ['food bite', 'snack'], match: r => r.room_code === 'FB-01' },
-    { keys: ['parking', 'bike', 'car'], match: r => r.room_code === 'P-01' },
-    { keys: ['cse', 'computer science'], match: r => r.room_code === 'E-11' },
-    { keys: ['idea lab', 'aicte', 'e-02'], match: r => r.room_code === 'E-02' },
-    { keys: ['a-22', 'dassault', 'coe'], match: r => r.room_code === 'A-22' },
-    { keys: ['mechanical', 'mech'], match: r => r.room_code === 'D-01' },
-    { keys: ['sagara', 'ai&ds', 'ai & ds', 'data science'], match: r => r.room_code === 'SA-01' },
-    { keys: ['darithri', 'it department', 'mca'], match: r => r.room_code === 'DA-206' },
-    { keys: ['washroom', 'restroom', 'toilet'], match: r => r.room_type === 'washroom' },
-    { keys: ['seminar', 'auditorium', 'akcnb'], match: r => r.room_code === 'C-31' },
-    { keys: ['placement', 'crt'], match: r => r.room_code === 'C-11' },
-    { keys: ['hostel'], match: r => r.room_code === 'GH-01' },
-    { keys: ['sport', 'basketball', 'volleyball', 'court'], match: r => r.room_code === 'SC-01' },
-    { keys: ['pharmacy', 'vipt'], match: r => r.room_code === 'VP-01' },
-    { keys: ['bs&h', 'bsh', 'humanities'], match: r => r.room_code === 'BSH-01' },
-  ];
-
-  let matched = PUBLIC_CAMPUS_FALLBACK.rooms.find(rm => q.includes(rm.room_code.toLowerCase())) || null;
-  if (!matched) {
-    for (const rule of rules) {
-      if (rule.keys.some(k => q.includes(k))) {
-        matched = PUBLIC_CAMPUS_FALLBACK.rooms.find(rule.match) || null;
-        if (matched) break;
-      }
-    }
-  }
-  if (!matched) {
-    const tokens = q.split(/\W+/).filter(t => t.length > 3);
-    matched = PUBLIC_CAMPUS_FALLBACK.rooms.find(rm => tokens.some(t => rm.name.toLowerCase().includes(t))) || null;
+  // 2) Check complete 326-room + 18-block fuzzy catalog (handles DA-303, DB-303, typos, nearest matches!)
+  const fHits = fuzzyFindCampusLocations(question, { limit: 4 });
+  if (fHits.length > 0) {
+    const top = fHits[0];
+    const linkedRoom = PUBLIC_CAMPUS_FALLBACK.rooms.find(r => r.room_code.toLowerCase() === top.code.toLowerCase()) || null;
+    const place2d = map2dPlaceForBlock(top.block, top.kind === 'room' ? top.code : undefined);
+    return {
+      verified: true,
+      exact: top.exact,
+      matchType: 'room' as const,
+      entity: {
+        roomId: linkedRoom?.id || null,
+        roomCode: top.code,
+        roomName: top.name,
+        buildingName: top.building_name,
+        floorLabel: top.floor_label,
+        wing: top.wing,
+        departmentName: top.dept,
+        description: top.desc,
+        map2dPlaceId: place2d,
+        map3dTarget: top.kind === 'room' ? top.code : top.name,
+      },
+      alternatives: fHits.slice(1).map(h => ({
+        code: h.code,
+        name: h.name,
+        buildingName: h.building_short,
+        floorLabel: h.floor_label,
+        map2dPlaceId: map2dPlaceForBlock(h.block, h.kind === 'room' ? h.code : undefined),
+        map3dTarget: h.kind === 'room' ? h.code : h.name,
+      })),
+      distanceMeters: null,
+      estimatedMinutes: null,
+      provider: 'verified-offline-catalog',
+    };
   }
 
-  if (!matched) {
-    return { verified: false, helpDesk, provider: 'verified-static-directory' };
-  }
-  return {
-    verified: true,
-    matchType: 'room' as const,
-    entity: {
-      roomId: matched.id,
-      roomCode: matched.room_code,
-      roomName: matched.name,
-      buildingName: matched.building_name,
-      floorLabel: matched.floor_label,
-      departmentName: matched.department_name,
-      description: matched.description,
-    },
-    distanceMeters: null,
-    estimatedMinutes: null,
-    provider: 'verified-static-directory',
-  };
+  return { verified: false, helpDesk, provider: 'verified-offline-catalog' };
 }
 
 export const campusApi = {
@@ -197,10 +199,13 @@ export const campusApi = {
     }),
   askAssistant: async (question: string, gate: GateId) => {
     try {
-      return await apiFetch<any>('/api/assistant', {
+      const res = await apiFetch<any>('/api/assistant', {
         method: 'POST',
         body: JSON.stringify({ question, gate }),
       });
+      if (res && res.verified) return res;
+      const local = localVerifiedAssistant(question);
+      return local.verified ? local : res;
     } catch {
       return localVerifiedAssistant(question);
     }

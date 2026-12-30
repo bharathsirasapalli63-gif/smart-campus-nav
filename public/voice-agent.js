@@ -29,7 +29,14 @@
       listening: 'Listening… speak a campus destination',
       processing: 'Matching destination…',
       notUnderstood: 'Could not recognize voice. Try speaking clearly or type in search.',
-      unsupported: 'Voice input is not supported in this browser. Step reading still works.',
+      unsupported: 'Voice input is not supported in this browser. Use the command box below — works 100% offline!',
+      micErrNoSpeech: 'No speech heard. Tap Mic and speak closer (or type below).',
+      micErrDenied: 'Microphone permission blocked. Allow mic in browser address bar, or type below.',
+      micErrAudio: 'No microphone detected on this device. You can type a room below.',
+      micErrNetwork: 'Browser voice recognition needs internet. Offline mode: type a room or section below!',
+      typeCmdPlaceholder: 'Offline fallback: type e.g. ECE 2, DB-303, library…',
+      goLabel: 'Go',
+      nearestLabel: 'Nearest match',
       matchedPrefix: 'Routing to',
       noMatch: 'No matching building or room found for',
       noVoicePack: 'Text shown in English. Voice playback uses your device voices.',
@@ -50,11 +57,18 @@
       stop: 'ఆపండి',
       mute: 'మ్యూట్',
       unmute: 'అన్‌మ్యూట్',
-      speakPlaceholder: 'గమ్యస్థానం చెప్పండి (ఉదా: Main Block, A-22, Library)',
+      speakPlaceholder: 'గమ్యస్థానం చెప్పండి (ఉదా: Main Block, DB-303, Library)',
       listening: 'వింటున్నాను… గమ్యస్థానం పేరు చెప్పండి',
       processing: 'గమ్యస్థానం వెతుకుతోంది…',
-      notUnderstood: 'వాయిస్ అర్థం కాలేదు. దయచేసి స్పష్టంగా చెప్పండి లేదా టైప్ చేయండి.',
-      unsupported: 'ఈ బ్రౌజర్‌లో వాయిస్ ఇన్‌పుట్ అందుబాటులో లేదు. టెక్స్ట్ & వాయిస్ పఠనం పనిచేస్తుంది.',
+      notUnderstood: 'వాయిస్ అర్థం కాలేదు. స్పష్టంగా చెప్పండి లేదా కింద టైప్ చేయండి.',
+      unsupported: 'ఈ బ్రౌజర్‌లో మైక్ అందుబాటులో లేదు. కింద టైప్ చేయండి — ఆఫ్‌లైన్‌లో కూడా పనిచేస్తుంది!',
+      micErrNoSpeech: 'వాయిస్ వినబడలేదు. మైక్ నొక్కి స్పష్టంగా చెప్పండి లేదా కింద టైప్ చేయండి.',
+      micErrDenied: 'మైక్రోఫోన్ అనుమతి నిరోధించబడింది. బ్రౌజర్‌లో అనుమతి ఇవ్వండి లేదా కింద టైప్ చేయండి.',
+      micErrAudio: 'ఈ డివైస్‌లో మైక్రోఫోన్ కనపడలేదు. కింద గది పేరు టైప్ చేయండి.',
+      micErrNetwork: 'బ్రౌజర్ వాయిస్ గుర్తింపుకు ఇంటర్నెట్ అవసరం. ఆఫ్‌లైన్‌లో కింద టైప్ చేయండి!',
+      typeCmdPlaceholder: 'ఆఫ్‌లైన్ సెర్చ్: ఉదా. ECE 2, DB-303, library…',
+      goLabel: 'వెళ్ళండి',
+      nearestLabel: 'దగ్గరి సరిపోలిక',
       matchedPrefix: 'మార్గం చూపుతున్నది',
       noMatch: 'సరిపోయే భవనం లేదా గది దొరకలేదు',
       noVoicePack: 'తెలుగు వాయిస్ ప్యాక్ లేకుంటే మీ డివైస్ డిఫాల్ట్ వాయిస్ ఉపయోగిస్తుంది.',
@@ -75,11 +89,18 @@
       stop: 'रोकें',
       mute: 'म्यूट',
       unmute: 'अनम्यूट',
-      speakPlaceholder: 'गंतव्य बोलें (जैसे: Main Block, A-22, Library)',
+      speakPlaceholder: 'गंतव्य बोलें (जैसे: Main Block, DB-303, Library)',
       listening: 'सुन रहे हैं… गंतव्य का नाम बोलें',
       processing: 'गंतव्य खोज रहे हैं…',
-      notUnderstood: 'आवाज़ समझ नहीं आई। कृपया साफ़ बोलें या सर्च में टाइप करें।',
-      unsupported: 'इस ब्राउज़र में वॉइस इनपुट उपलब्ध नहीं है। टेक्स्ट और वॉइस गाइड काम करेगा।',
+      notUnderstood: 'आवाज़ समझ नहीं आई। साफ़ बोलें या नीचे टाइप करें।',
+      unsupported: 'इस ब्राउज़र में माइक उपलब्ध नहीं है। नीचे टाइप करें — ऑफ़लाइन भी चलता है!',
+      micErrNoSpeech: 'आवाज़ नहीं सुनाई दी। माइक दबाकर पास से बोलें या नीचे टाइप करें।',
+      micErrDenied: 'माइक्रोफ़ोन अनुमति बंद है। ब्राउज़र में अनुमति दें या नीचे टाइप करें।',
+      micErrAudio: 'इस डिवाइस पर माइक्रोफ़ोन नहीं मिला। नीचे कमरा टाइप करें।',
+      micErrNetwork: 'ब्राउज़र वॉइस पहचान के लिए इंटरनेट चाहिए। ऑफ़लाइन मोड में नीचे टाइप करें!',
+      typeCmdPlaceholder: 'ऑफ़लाइन खोज: जैसे ECE 2, DB-303, library…',
+      goLabel: 'जाएं',
+      nearestLabel: 'निकटतम मिलान',
       matchedPrefix: 'मार्ग दिखाया जा रहा है',
       noMatch: 'कोई मिलता भवन या कमरा नहीं मिला',
       noVoicePack: 'यदि डिवाइस में हिन्दी वॉइस पैक नहीं है, तो डिफ़ॉल्ट आवाज़ चलेगी।',
@@ -662,6 +683,79 @@
     }
   }
 
+  function handleVoiceQuery(transcript) {
+    const t = I18N[state.lang] || I18N.en;
+    const raw = String(transcript || '').trim();
+    if (!raw) {
+      state.statusKind = 'error';
+      state.statusMsg = t.notUnderstood;
+      render();
+      return;
+    }
+
+    // 1) Check Department + Section -> Room Number (e.g. "ECE 2", "CSE 1", "2nd year ECE", "ఈసీఈ 2")
+    if (typeof window.matchCampusSection === 'function' && typeof window.routeToCampusSection === 'function') {
+      const secHits = window.matchCampusSection(raw);
+      const hasNumOrSec = /\d|\b(a|b|c|d|e)\b/i.test(raw) || /ఈసీఈ|ఈసిఈ|ईसीई|సిఎస్ఇ|సీఎస్ఈ|सीएसई|ఐటీ|आईटी/.test(raw);
+      if (secHits && secHits.length > 0 && hasNumOrSec) {
+        const topSec = secHits[0];
+        window.routeToCampusSection(topSec);
+        state.statusKind = 'ok';
+        state.statusMsg = `${t.matchedPrefix}: ${topSec.section_label} → ${topSec.room_code} (${topSec.building_name})`;
+        setTimeout(scrapeSteps, 250);
+        render();
+        return;
+      }
+    }
+
+    // 2) Check spoken multilingual aliases (TE / HI / EN)
+    const low = raw.toLowerCase();
+    for (const alias of SPOKEN_ALIASES) {
+      if (alias.terms.some(term => low.includes(term.toLowerCase()))) {
+        const ok = applyVoiceSearchToMap(alias.target);
+        if (ok) {
+          state.statusKind = 'ok';
+          state.statusMsg = `${t.matchedPrefix}: ${alias.target}`;
+          setTimeout(scrapeSteps, 250);
+          render();
+          return;
+        }
+      }
+    }
+
+    // 3) Check complete 326-room + 18-block fuzzy catalog (handles "DB-303", "DA 303", "libry", "cantean")
+    if (typeof window.fuzzyFindCampusLocations === 'function') {
+      const hits = window.fuzzyFindCampusLocations(raw, { limit: 1 });
+      if (hits && hits.length > 0) {
+        const h = hits[0];
+        const queryTarget = h.kind === 'room' ? h.code : h.name;
+        const ok = applyVoiceSearchToMap(queryTarget);
+        if (ok) {
+          state.statusKind = 'ok';
+          state.statusMsg = `${h.exact ? t.matchedPrefix : t.nearestLabel}: ${h.code} — ${h.name} (${h.building_short}${h.floor_label ? ', ' + h.floor_label : ''})`;
+          setTimeout(scrapeSteps, 250);
+          render();
+          return;
+        }
+      }
+    }
+
+    // 4) Direct fallback to map search bar
+    const target = resolveVoiceTarget(raw);
+    const ok = applyVoiceSearchToMap(target);
+    if (ok) {
+      state.statusKind = 'ok';
+      state.statusMsg = `${t.matchedPrefix}: ${target}`;
+      setTimeout(scrapeSteps, 250);
+    } else {
+      state.statusKind = 'error';
+      state.statusMsg = `${t.noMatch}: "${raw}"`;
+    }
+    render();
+  }
+
+  let activeRec = null;
+
   function startVoiceSearch() {
     const t = I18N[state.lang] || I18N.en;
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -671,67 +765,70 @@
       render();
       return;
     }
+    if (state.listening && activeRec) {
+      try { activeRec.stop(); } catch (_) {}
+      state.listening = false;
+      render();
+      return;
+    }
     stopSpeech();
+    let finalTranscript = '';
     try {
       const rec = new SpeechRec();
+      activeRec = rec;
       rec.lang = getLocale(state.lang);
-      rec.interimResults = false;
-      rec.maxAlternatives = 1;
+      rec.interimResults = true;
+      rec.maxAlternatives = 3;
+      rec.continuous = false;
       state.listening = true;
       state.statusKind = 'listen';
       state.statusMsg = t.listening;
       render();
 
       rec.onresult = (ev) => {
-        state.listening = false;
-        const transcript = (ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript) || '';
-        state.statusMsg = t.processing;
-        state.statusKind = 'normal';
-        render();
-
-        // Check department + section -> room number FIRST (e.g. "ECE 2", "CSE 1", "ఈసీఈ 2")
-        if (typeof window.matchCampusSection === 'function' && typeof window.routeToCampusSection === 'function') {
-          const secHits = window.matchCampusSection(transcript);
-          if (secHits && secHits.length > 0) {
-            const topSec = secHits[0];
-            window.routeToCampusSection(topSec);
-            state.statusKind = 'ok';
-            state.statusMsg = `${t.matchedPrefix}: ${topSec.section_label} → ${topSec.room_code} (${topSec.building_name})`;
-            setTimeout(scrapeSteps, 250);
-            render();
-            return;
-          }
+        let interim = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const piece = (ev.results[i][0] && ev.results[i][0].transcript) || '';
+          if (ev.results[i].isFinal) finalTranscript += ' ' + piece;
+          else interim += piece;
         }
-
-        const target = resolveVoiceTarget(transcript);
-        const ok = applyVoiceSearchToMap(target);
-        if (ok) {
-          state.statusKind = 'ok';
-          state.statusMsg = `${t.matchedPrefix}: ${target}`;
-          setTimeout(scrapeSteps, 250);
-        } else {
-          state.statusKind = 'error';
-          state.statusMsg = `${t.noMatch}: "${transcript}"`;
+        const preview = (finalTranscript || interim).trim();
+        if (preview) {
+          state.statusKind = 'listen';
+          state.statusMsg = `“${preview}”`;
+          render();
         }
-        render();
+        if (finalTranscript.trim()) {
+          state.listening = false;
+          try { rec.stop(); } catch (_) {}
+          handleVoiceQuery(finalTranscript.trim());
+        }
       };
-      rec.onerror = () => {
+      rec.onerror = (ev) => {
         state.listening = false;
+        const code = ev && ev.error;
         state.statusKind = 'error';
-        state.statusMsg = t.notUnderstood;
+        if (code === 'not-allowed' || code === 'service-not-allowed') state.statusMsg = t.micErrDenied;
+        else if (code === 'no-speech') state.statusMsg = t.micErrNoSpeech;
+        else if (code === 'audio-capture') state.statusMsg = t.micErrAudio;
+        else if (code === 'network') state.statusMsg = t.micErrNetwork;
+        else state.statusMsg = `${t.notUnderstood}${code ? ' (' + code + ')' : ''}`;
         render();
       };
       rec.onend = () => {
         if (state.listening) {
           state.listening = false;
-          render();
+          if (finalTranscript.trim()) handleVoiceQuery(finalTranscript.trim());
+          else render();
         }
+        activeRec = null;
       };
       rec.start();
     } catch (_) {
       state.listening = false;
+      activeRec = null;
       state.statusKind = 'error';
-      state.statusMsg = t.notUnderstood;
+      state.statusMsg = t.micErrDenied;
       render();
     }
   }
@@ -800,10 +897,16 @@
 
         ${state.statusMsg ? `<div class="va-status ${state.statusKind}">${state.statusMsg}</div>` : ''}
 
+        <form id="vaCmdForm" style="display:flex;gap:6px;align-items:center;">
+          <input id="vaCmdInput" type="text" placeholder="${t.typeCmdPlaceholder}" autocomplete="off"
+            style="flex:1;height:34px;padding:0 10px;border-radius:9px;border:1px solid #D8D0C1;background:#F7F3E9;color:#302E29;font-size:12px;outline:none;" />
+          <button type="submit" class="va-btn va-btn-primary" style="height:34px;padding:0 12px;">${t.goLabel}</button>
+        </form>
+
         <div class="va-controls">
           <button type="button" class="va-btn va-btn-mic ${state.listening ? 'listening' : ''}" id="vaMicBtn" title="${t.speakPlaceholder}">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
-            <span>${state.listening ? '…' : 'Mic'}</span>
+            <span>${state.listening ? 'Stop…' : 'Mic'}</span>
           </button>
           <button type="button" class="va-btn" id="vaPrevBtn" ${state.index <= 0 || state.steps.length === 0 ? 'disabled' : ''}>‹ ${t.prev}</button>
           <button type="button" class="va-btn va-btn-primary" id="vaNextBtn" ${state.index >= state.steps.length - 1 || state.steps.length === 0 ? 'disabled' : ''}>${t.next} ›</button>
@@ -821,6 +924,14 @@
       state.open = false;
       render();
     };
+    const cmdForm = root.querySelector('#vaCmdForm');
+    if (cmdForm) {
+      cmdForm.onsubmit = (e) => {
+        e.preventDefault();
+        const val = root.querySelector('#vaCmdInput').value.trim();
+        if (val) handleVoiceQuery(val);
+      };
+    }
     root.querySelector('#vaMicBtn').onclick = startVoiceSearch;
     root.querySelector('#vaPrevBtn').onclick = () => {
       stopSpeech();
